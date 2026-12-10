@@ -26,6 +26,10 @@ out/
 _shots.cmd
 play-anim.cmd
 
+# 音频识别测试的生成物（fixtures 由 test/audio-transcribe/fixtures.mjs 合成，out 是截图）
+test/audio-transcribe/fixtures/
+test/audio-transcribe/out/
+
 # 内部工作文档（放在 docs/ 下便于查看，但**不属于开源仓库内容**）
 # · HANDOFF.md      —— 本机制作进度、待办与机器注意事项（含硬件配置）
 # · B站投放方案.md   —— 宣传片投放策略与第三方调研

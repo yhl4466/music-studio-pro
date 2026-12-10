@@ -34,6 +34,21 @@
 
 - 导出 WAV 音频、MIDI 文件、工程 JSON
 - 支持分享链接，别人打开链接就能还原你的工程
+- 导入 MIDI 文件；**从音频识别旋律**（WAV / MP3 / FLAC / M4A → 音符 → 新音轨）
+
+## 🎤 从音频识别乐谱
+
+菜单「**音频识别 · 转乐谱**」：导入一段已有音乐，提取其中的**单旋律**、估出节奏，转成工程里的普通音符，作为新音轨进入钢琴卷帘继续改。
+
+- **本地解码**：音频不上传，全部在浏览器里解码与分析
+- **波形 / 试听 / 框选**：可以只分析选中的几秒，播放头与波形同步
+- **可校正的结果**：识别完先在面板里改音高/起点/时值、删音、加音、量化、移调，确认后再导入
+- **真·进入工程**：导入的音符就是 `t.pat`/`t.prec`/`t.acc`，能播放、能编辑、能保存、能导 MIDI，**Ctrl+Z 可撤销**
+- **后台线程分析**：识别期间界面不卡，可随时停止
+
+只擅长单旋律（人声、钢琴单音、笛子、吉他等）。复音、多乐器混音、强打击乐会不准 —— 这是方法的边界，不是 bug；请用「框选片段 + 收窄音域 + 调灵敏度」后手动修正。
+
+实现、算法与实测数据见 [docs/audio-to-score.md](docs/audio-to-score.md)。
 
 **其他**
 
@@ -130,7 +145,8 @@ AI 作曲目前只支持 4/4。其他拍号下手动编辑正常，AI 生成会�
 - 纯原生 ES modules，没有 npm、打包器、框架、CDN
 - Web Audio API 实时合成、卷积混响、离线渲染导出 WAV
 - 纯 JS 实现 SMF (MIDI) 读写、WAV 编码、LZSS 压缩分享链接、撤销/重做快照
-- 46 个模块，分层是 `ui → io/ai/audio → core`，没有循环依赖
+- 纯 JS 实现基频检测（MPM/NSDF，FFT 加速）与节拍估计，音频识别跑在 Web Worker 里
+- 58 个模块，分层是 `ui → io/ai/audio → core`，没有循环依赖
 - 时间线虚拟滚动：长曲下只渲染可见区域的列，节点数从 17 万降到 2 万以内
 
 ### 本地运行
@@ -149,12 +165,13 @@ AI 作曲目前只支持 4/4。其他拍号下手动编辑正常，AI 生成会�
 
     index.html            只放 DOM 骨架，入口指向 ./js/main.js
     visualizer.html       可视化页骨架，入口指向 ./js/viz/main.js
-    css/                  主题变量、布局、时间线、可视化页样式
+    css/                  主题变量、布局、时间线、可视化页、音频识别面板样式
     js/main.js            入口：import + 错误监听 + hooks 注入 + boot()
     js/core/              util、theory、state、storage
     js/audio/             engine、synth、drum、master、render
+    js/audio/transcribe/  音频识别：dsp、pitch、rhythm、analyze、worker、index
     js/ai/                styles、rhythm、harmony、lead、compose
-    js/io/                project、share、midi、wav
+    js/io/                project、share、midi、wav、noteconvert（识别结果 → 工程音符）
     js/ui/                timeline、sidebar、seek、piano、viz、toolbar、theme
     js/viz/               可视化页：main、audio、analyzer、transport、features、registry、cover、fingerprint、shareCard、renderers/（8 个）
     assets/favicon.svg    站点图标

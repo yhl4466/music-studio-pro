@@ -21,6 +21,7 @@ import { exportMidiUI, importMidiUI } from '../io/midi.js';
 import { exportWavUI } from '../io/wav.js';
 import { structural, paintAll, relabelRows, zoomAround, zoomFitWindow, autoFitZoom, setDrawTool, drawTool, clearRegionUI, copyRegion, pasteRegion, updClipUI, updateRhythmUI, applyQuantize, updateQuantEst, convertRegionRhythm, cellPaintStart, cellPaintMove, cellPaintEnd, previewDrum, regionSel, syncWindowNow } from './timeline.js';
 import { setTab, renderInspector, randomizePatch } from './sidebar.js';
+import { openAudioTranscribe } from './transcribe.js';
 import { updateSeekUI, seekToStep, bindScrubber, followOn, setFollowOn } from './seek.js';
 import { renderPiano, sizePianoKeys, alignPianoToTrack, pianoOctMove, onKey, onKeyUp, bindPiano } from './piano.js';
 
@@ -412,6 +413,7 @@ export function actMenu(act){
     case 'exportWav':exportWavUI();break;
     case 'exportMidi':exportMidiUI();break;
     case 'importMidi':$('#midiFileIn').click();break;
+    case 'transcribe':openAudioTranscribe();break;
     case 'shareLink':shareLink();break;
     case 'help':showHelp();break;
     case 'clearAll':clearAll();break;
@@ -519,7 +521,17 @@ export function showHelp(){
       ・ <b>${icon('loop')} 循环</b>开=整曲循环；关=单次播放，播完自然淡出收尾。
     </div>
 
-    <div class="h2">② 手动编辑（时间线）</div>
+    <div class="h2">② 从音频识别乐谱（新）</div>
+    <div class="small" style="line-height:1.9">
+      ・ 菜单「<b>音频识别 · 转乐谱</b>」：选一段已有音乐（WAV / MP3 / FLAC / M4A…），<b>全部在本机解码，不上传</b>。<br>
+      ・ 波形上拖动 = 框选片段（只分析这一段）· 点一下 = 定位播放头 · 空格外的播放用面板里的「试听」。<br>
+      ・ 设 音域 / 灵敏度 / 最短音符 → 「开始识别」。识别在<b>后台线程</b>跑，不卡编辑；随时可「停止」。<br>
+      ・ 结果先显示在面板里：拖动音符改音高/起点、拖右边缘改时值、双击空白加音、Delete 删音、可量化/移调/撤销。<br>
+      ・ 满意后选「导入为新音轨」（可量化到网格，也可保留原始时间）→ 音符进入现有钢琴卷帘，<b>Ctrl+Z 可撤销</b>、可保存、可导 MIDI。<br>
+      ・ 只擅长<b>单旋律</b>（人声、钢琴单音、笛子、吉他等）。复音/多乐器混音会不准 —— 这不是 bug，是方法边界，请在结果里手动修。
+    </div>
+
+    <div class="h2">③ 手动编辑（时间线）</div>
     <div class="small" style="line-height:1.9">
       ・ 旋律轨按音阶度数分行（转调自动跟随），鼓组 8 行合成鼓；点行名可试听。<br>
       ・ <span style="color:var(--acc)">左键拖拽</span>画音符（从亮格拖=擦除）· <b>右键</b>打开音符菜单（♯ 升 / ♭ 降 / ♮ 还原 / ✕ 擦除 / ↩ 撤销）· <b>Shift+单击亮音</b>=切重音/普通。<br>
@@ -546,14 +558,14 @@ export function showHelp(){
       ・ MIDI 导出/导入<b>保留音高</b>，但记谱可能变（MIDI 只存音高：D♭ 回来可能记作 C♯，听感完全一样）。
     </div>
 
-    <div class="h2">③ 轨道与混音</div>
+    <div class="h2">④ 轨道与混音</div>
     <div class="small" style="line-height:1.9">
       ・ 每条轨：音量/声像/混响/延迟发送/静音/独奏；旋律轨可调音色、滤波、包络、音区（时间线上点音轨名即打开）。<br>
       ・ <b>S 独奏</b>只放选中轨；<b>AI 重写此轨</b>只重写当前轨，不碰其它声部。<br>
       ・ 右上 <b>${icon('faders')} EQ</b>：主输出低频/中频/高频 ±12dB，外加<b>砖墙限制器</b>（可开关）防削波。
     </div>
 
-    <div class="h2">④ 演奏</div>
+    <div class="h2">⑤ 演奏</div>
     <div class="small" style="line-height:1.9">
       ・ 底部钢琴<b>按住可左右滑动连奏、松手释放</b>；音域 <b>3 个八度</b>（默认 C4–C7，22 白键 + 15 黑键 = 37 键），键宽随窗口自适应。<br>
       ・ 电脑键盘：白键 <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd>；黑键 <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd>（覆盖当前起点起的一个多八度）。<br>
@@ -570,7 +582,7 @@ export function showHelp(){
       ・ 与可视化页<b>共享同一套音频引擎</b>（都用 audio/engine.js + synth.js）：这里选中的音色/滤波/包络参数，两边听感一致。
     </div>
 
-    <div class="h2">⑤ ${icon('palette')} 音乐可视化（独立页面）</div>
+    <div class="h2">⑥ ${icon('palette')} 音乐可视化（独立页面）</div>
     <div class="small" style="line-height:1.9">
       ・ 入口：菜单「${icon('chart')} 可视化」（会把当前工程复制到独立页面），或直接在那边点「${icon('contrast')} 生成封面」。<br>
       ・ 数据来源与主应用<b>完全相同</b>（同一份工程 / 同一个 localStorage 渠道），两边随时可来回切换，互不影响；<b>♯/♭ 升降号也会一起带过去</b>（音高分析与指纹/卡片上的音高分布都按实际音高算）。
@@ -604,7 +616,7 @@ export function showHelp(){
       ・ <kbd>F</kbd> 切换帧率显示；帧率连续偏低时会自动浮现提醒。
     </div>
 
-    <div class="h2">⑥ 保存 / 作品库 / 分享</div>
+    <div class="h2">⑦ 保存 / 作品库 / 分享</div>
     <div class="small" style="line-height:1.9">
       ・ 菜单：导出工程(JSON)/导入、导出 <b>WAV / MIDI</b>、快速保存(Ctrl+S)；工程自动存档。<br>
       ・ 侧栏「<b>${icon('books')} 作品库</b>」：把编好的曲子命名保存到浏览器，随时载入/复制/删除。<br>
@@ -612,7 +624,7 @@ export function showHelp(){
       ・ <b>${icon('palette')} 可视化页与主应用共享同一份工程数据</b>：主应用里改了曲子，菜单「可视化」再进一次就是最新的（那一步会把工程复制过去）。
     </div>
 
-    <div class="h2">⑦ 快捷键一览</div>
+    <div class="h2">⑧ 快捷键一览</div>
     <div class="helpLine"><kbd>空格</kbd><span>播放 / 停止</span></div>
     <div class="helpLine"><kbd>C</kbd><span>清空当前选中音轨</span></div>
     <div class="helpLine"><kbd>Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y</kbd><span>撤销 / 重做</span></div>

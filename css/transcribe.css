@@ -1,0 +1,109 @@
+/* [transcribe.css] 音频识别面板（js/ui/transcribe.js）专用样式
+   ---------------------------------------------------------------------------
+   全部类名前缀 atp-（Audio Transcribe Panel），避免与现有 UI 撞名；
+   颜色/间距/动效一律走 css/theme.css 的 token，不写死色值；
+   动画复用 layout.css 已有的 modalScrimIn/ModalCardIn 等 keyframes。
+   这个文件只被 index.html 引入，可视化页（visualizer.html）不加载它。 */
+.atp-scrim{
+  position:fixed;inset:0;z-index:320;display:flex;align-items:center;justify-content:center;
+  background:rgba(2,5,12,.74);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  animation:modalScrimIn var(--dur-slow) var(--ease-out) both;
+}
+.atp-card{
+  width:min(1120px,96vw);max-height:94vh;
+  display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--line2);border-radius:var(--r);
+  box-shadow:var(--shadow-3);
+  animation:modalCardIn var(--dur-slow) var(--ease-out) 40ms both;
+}
+.atp-scrim.closing{animation:modalScrimOut var(--dur-fast) var(--ease-in) both}
+.atp-scrim.closing .atp-card{animation:modalCardOut var(--dur-fast) var(--ease-in) both}
+.atp-head{
+  display:flex;align-items:flex-start;gap:12px;justify-content:space-between;
+  padding:14px 18px;border-bottom:1px solid var(--line);flex:none;
+}
+.atp-title{font-size:15px;font-weight:800;color:var(--txt);display:flex;align-items:center;gap:8px}
+.atp-title .ico{width:16px;height:16px;color:var(--acc)}
+.atp-sub{font-size:11px;color:var(--dim);margin-top:3px;line-height:1.6}
+.atp-x{
+  width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:transparent;border:1px solid var(--hair-2);border-radius:var(--r-sm);color:var(--mut);cursor:pointer;
+}
+.atp-x:hover{color:var(--txt);border-color:var(--sig);background:var(--hover)}
+.atp-x .ico{width:13px;height:13px}
+.atp-body{padding:14px 18px 6px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.atp-foot{
+  display:flex;align-items:center;gap:10px;justify-content:space-between;
+  padding:10px 18px;border-top:1px solid var(--line);flex:none;
+}
+.atp-footBtns{display:flex;gap:8px}
+.atp-status{font-size:11px;color:var(--mut);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.atp-status.err{color:var(--bad)}
+.atp-status.ok{color:var(--good)}
+.atp-sec{border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;background:var(--card)}
+.atp-secHead{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:8px}
+.atp-secHead .ico{width:13px;height:13px;color:var(--acc)}
+.atp-dim{font-size:10.5px;color:var(--dim);line-height:1.6}
+.atp-mono{font:600 11px var(--mono);color:var(--txt)}
+.atp-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.atp-sep{width:1px;height:16px;background:var(--line2);margin:0 4px;flex:none}
+/* ---------- 拖放区 ---------- */
+.atp-drop{
+  border:1px dashed var(--line2);border-radius:var(--r-sm);padding:18px;text-align:center;
+  cursor:pointer;background:var(--card2);transition:border-color var(--dur-fast),background var(--dur-fast);
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.atp-drop:hover,.atp-drop.over{border-color:var(--acc);background:rgba(var(--acc-rgb),.07)}
+.atp-dropIcon .ico{width:26px;height:26px;color:var(--acc);opacity:.9}
+.atp-dropT{font-size:13px;font-weight:700;color:var(--txt)}
+.atp-dropS{font-size:10.5px;color:var(--dim)}
+.atp-drop input[type=file]{display:none}
+.atp-info{
+  margin-top:8px;font-size:11px;color:var(--dim);line-height:1.7;
+  background:var(--well);border-radius:var(--r-sm);padding:7px 10px;
+  font-family:var(--mono);
+}
+.atp-info b{color:var(--txt);font-weight:700}
+.atp-info.err{color:var(--bad);font-family:inherit;font-size:11.5px;line-height:1.7;white-space:pre-line}
+/* ---------- 画布 ---------- */
+.atp-waveCanvas,.atp-rollCanvas{
+  display:block;width:100%;border:1px solid var(--line);border-radius:var(--r-sm);
+  background:var(--well);cursor:crosshair;touch-action:none;
+}
+.atp-waveCanvas{height:120px}
+.atp-rollCanvas{height:250px}
+/* ---------- 参数 ---------- */
+.atp-params{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--mut)}
+.atp-params label{display:flex;align-items:center;gap:5px}
+.atp-params .v{font:600 10.5px var(--mono);color:var(--txt);min-width:30px;text-align:right}
+.atp-params select,.atp-params input[type=number]{
+  height:24px;background:var(--ctl-bg);color:var(--txt);border:1px solid var(--hair-2);
+  border-radius:var(--r-xs);font-size:11px;padding:0 5px;font-family:inherit;
+}
+.atp-params input[type=number]{width:62px;font-family:var(--mono)}
+.atp-params input[type=range]{width:92px}
+.atp-check{display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
+.atp-check input{accent-color:var(--acc);width:13px;height:13px}
+/* ---------- 进度 ---------- */
+.atp-prog{flex:1;min-width:120px;height:6px;background:var(--ctl-bg2);border-radius:3px;overflow:hidden}
+.atp-progFill{height:100%;width:0%;background:var(--grad);transition:width .12s linear}
+/* ---------- 结果工具行 ---------- */
+.atp-rollBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;font-size:11px;color:var(--mut)}
+.atp-rollBar label{display:flex;align-items:center;gap:5px}
+.atp-rollBar select,.atp-rollBar input[type=number]{
+  height:24px;background:var(--ctl-bg);color:var(--txt);border:1px solid var(--hair-2);
+  border-radius:var(--r-xs);font-size:11px;padding:0 5px;font-family:inherit;
+}
+.atp-rollBar input[type=number]{width:66px;font-family:var(--mono)}
+.atp-rollHint{margin-top:6px;font-size:10.5px;color:var(--dim);line-height:1.6}
+.atp-empty{
+  padding:14px;text-align:center;font-size:11.5px;color:var(--dim);
+  border:1px dashed var(--line2);border-radius:var(--r-sm);
+}
+/* 窄屏：卡片铺满、画布矮一点 */
+@media (max-width:760px){
+  .atp-card{width:100vw;max-height:100vh;height:100vh;border-radius:0}
+  .atp-waveCanvas{height:90px}
+  .atp-rollCanvas{height:200px}
+}
