@@ -157,7 +157,9 @@ input[type=range]:disabled{opacity:.5;cursor:not-allowed}
 
 /* ---------- 布局 ---------- */
 body{overflow-x:hidden}      /* 收起时侧栏停在视口右侧之外，不该产生横向滚动条 */
-.wrap{height:calc(100% - 56px);display:flex;min-height:0;position:relative}   /* 侧栏浮动覆盖的定位基准 */
+/* 顶栏可能换行（窄屏/控件多）：用 flex 列布局让 .wrap 自适应剩余高度，避免画布底部被裁出屏幕 */
+body{display:flex;flex-direction:column}
+.wrap{flex:1;height:auto;display:flex;min-height:0;position:relative}   /* 侧栏浮动覆盖的定位基准 */
 .stage{flex:1;display:flex;flex-direction:column;min-width:0}
 /* 侧栏 = 浮动覆盖层（Figma 式）：绝对定位盖在主区上方，**不改主区宽度**（收起时主区直接多出 352px）。
    展开 280ms/--ease-out、收起 200ms/--ease-in（与批 3 的"退出 = 进入 × 0.75"一致）；

@@ -235,21 +235,21 @@ async function applySharePayload(h){
     if(s.startsWith('#s=')){ // 旧版/无压缩：纯 Base64
       const j=decodeURIComponent(escape(atob(s.slice(3))));
       const data=JSON.parse(j);
-      if(!data.tracks||!data.steps)return false;
+      if(!data||!Array.isArray(data.tracks)||!(data.schema>=2||Array.isArray(data.notes)||data.steps))return false;
       applyProjectData(data);
       return true;
     }
     if(s.startsWith('#z=')){ // deflate 压缩（异步）
       const txt=await inflateB64(s.slice(3));
       const data=JSON.parse(txt);
-      if(!data.tracks||!data.steps)throw new Error('bad');
+      if(!data||!Array.isArray(data.tracks)||!(data.schema>=2||Array.isArray(data.notes)||data.steps))throw new Error('bad');
       applyProjectData(data);
       return true;
     }
     if(s.startsWith('#l=')){ // 纯 JS LZSS（同步、全浏览器可用）
       const txt=lzDecode(b64ToBytes(s.slice(3)));
       const data=JSON.parse(txt);
-      if(!data.tracks||!data.steps)throw new Error('bad');
+      if(!data||!Array.isArray(data.tracks)||!(data.schema>=2||Array.isArray(data.notes)||data.steps))throw new Error('bad');
       applyProjectData(data);
       return true;
     }

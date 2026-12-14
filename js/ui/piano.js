@@ -1,11 +1,10 @@
 /* [piano.js] source: Pro.html 3613-3769, 4952-4967（底部钢琴键盘：发声/键宽/八度/键盘事件） */
-import { proj, actx, A, selTrack, rowMidi, uiZoom } from '../core/state.js';
+import { proj, actx, A, selTrack } from '../core/state.js';
 import { NOTE_SEMI, NOTE_NAMES, ENGINE_DEF, keyBaseMidi, octRowsOf, trackRows, freqOf } from '../core/theory.js';
 import { $, el, clamp, chance, toast, UI, hooks } from '../core/util.js';
 import { ensureAudio, setGate } from '../audio/master.js';
 import { synthVoice, auditionTrack } from '../audio/synth.js';
 import { togglePlay } from '../audio/engine.js';
-import { regionSel, clearRegionUI, updateRegionInfo, updClipUI } from './timeline.js';
 
 /* ---------- 底部钢琴键盘 ---------- */
 /* 键盘起点（= 最左边那个 C 的 MIDI）：默认 C4。Z/X 或 ± 按钮按整八度移动，范围 C2..C6。 */
@@ -113,7 +112,8 @@ export function sizePianoKeys(){
 export function alignPianoToTrack(){
   const t=selTrack();
   if(!t||t.kind!=='mel'){toast('请先选中一条旋律类音轨','err');return}
-  const m0=rowMidi(t,0);
+  const n0=t.notes&&t.notes.length?t.notes[0]:null;
+  const m0=n0?+n0.pitch:60;
   pianoBase=clamp(Math.floor(m0/12)*12,PIANO_MIN,PIANO_MAX);
   renderPiano();
   statusOct('键盘已对准「'+(t.name||'音轨')+'」的音区，可直接跟弹');
@@ -202,15 +202,11 @@ export function onKey(e){
   if(tag==='input'||tag==='select'||tag==='textarea'||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key.toLowerCase();
   if(k===' '){e.preventDefault();togglePlay();return}
-  if(k==='escape'){
-    if(regionSel){clearRegionUI();updateRegionInfo();updClipUI();toast('已取消选区','ok');return}
-  }
-  if(k==='c'&&!e.shiftKey){e.preventDefault();hooks.toolbar?.clearSelTrack?.();return}
   /* Z / X：键盘起点按整八度移动（范围 C2..C6）。按住不放不连发，免得一口气滑到边界。 */
   if(k==='z'){if(!e.repeat){e.preventDefault();pianoOctMove(-1)}return}
   if(k==='x'){if(!e.repeat){e.preventDefault();pianoOctMove(1)}return}
   /* 原“随机音高试听”从 X 挪到 R（X 已让给八度切换；该快捷键本来就没写进帮助弹窗） */
-  if(k==='r'){e.preventDefault();const t=selTrack();if(t&&t.kind==='mel'){const r=Math.floor(Math.random()*trackRows(t));const m=rowMidi(t,r);auditionTrack(t,m,.9)}return}
+  if(k==='r'){e.preventDefault();const t=selTrack();if(t&&t.kind==='mel'){auditionTrack(t,48+Math.floor(Math.random()*37),.9)}return}
   if(KMAP[k]!=null&&!e.repeat){
     /* 键盘隐藏时不发声：A–L 在看不见键盘时突然响会很困惑 */
     if(!isPianoOpen())return;
@@ -246,7 +242,7 @@ export function bindPiano(){
   });
   $('#audBtn').addEventListener('click',()=>{
     const t=selTrack();
-    const m=t&&t.kind==='mel'?rowMidi(t,Math.floor(trackRows(t)/2)):72;
+    const m=t&&t.kind==='mel'&&t.notes&&t.notes.length?t.notes[0].pitch:72;
     auditionTrack(t&&t.kind==='mel'?t:null,m,.92);
   });
 }

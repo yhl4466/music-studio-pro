@@ -24,7 +24,7 @@ function report(name, r, extra) {
 const b = await launch({ width: 1200, height: 800, extraArgs: ['--autoplay-policy=no-user-gesture-required'] });
 try {
   const p = await b.newPage(BASE + '/index.html#demo');
-  await p.waitFor("!!document.querySelector('#trackList')", { timeout: 25000 });
+  await p.waitFor("!!window.__bootOk && !!document.getElementById('dawCanvas')", { timeout: 30000 });
   const out = await p.eval(`(async()=>{
     const T = await import('/js/transcribe/index.js');
     const M = await import('/test/audio-transcribe/metrics.mjs');

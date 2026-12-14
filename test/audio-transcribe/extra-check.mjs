@@ -12,7 +12,8 @@ function check(name, ok, detail) {
 const b = await launch({ width: 1300, height: 900, extraArgs: ['--autoplay-policy=no-user-gesture-required'] });
 try {
   const p = await b.newPage(BASE + '/index.html#demo');
-  await p.waitFor("!!document.querySelector('#trackList')", { timeout: 25000 });
+  await p.waitFor("!!window.__bootOk && !!document.getElementById('dawCanvas')", { timeout: 30000 });
+  await sleep(400);
 
   /* 1. Event IR 基本契约 */
   const ir = await p.eval(`(async()=>{
@@ -62,29 +63,28 @@ try {
     const bpmBefore = s.proj.bpm;
     const r1 = IM.importEventIR(chord, { bpm: 137, applyBpm: false, representation: 'exact' });
     const t1 = r1.tracks[0];
-    const byU = {};
-    (t1.prec || []).forEach(p => { (byU[p.u] = byU[p.u] || []).push(p.row); });
-    let polyGroups = 0; for (const k in byU) if (byU[k].length >= 2) polyGroups++;
-    /* 时间精度：u 换算回秒应等于 0.25（容差 2ms） */
-    const stepSec = 60 / s.proj.bpm / 4;
-    const sec = (t1.prec[0].u / 60) * stepSec;
+    const byT = {};
+    (t1.notes || []).forEach(n => { const k = Math.round(n.start * 1000); (byT[k] = byT[k] || []).push(n.pitch); });
+    let polyGroups = 0; for (const k in byT) if (byT[k].length >= 2) polyGroups++;
+    /* 时间精度：识别结果以秒为单位直接写入，0.25s 不随工程 BPM 漂移 */
+    const sec = t1.notes[0].start;
     const afterBpm = s.proj.bpm;
     const tracksAfter = s.proj.tracks.length;
     P.doUndo(); await new Promise(r => setTimeout(r, 120));
     const n2 = s.proj.tracks.length;
     return {
-      placed: r1.placed, prec: t1.prec.length, polyGroups, sec: +sec.toFixed(4),
+      placed: r1.placed, notes: t1.notes.length, polyGroups, sec: +sec.toFixed(4),
       bpmBefore, afterBpm, bpmUnchanged: afterBpm === bpmBefore,
       undoneTracks: n2, tracksAfter, dup: r1.skipped
     };
   })()`, { timeout: 60000 });
-  check('复音/重叠音符全部写入 prec', imp.placed === 4 && imp.prec === 4, JSON.stringify(imp));
+  check('复音/重叠音符全部写入时间音符', imp.placed === 4 && imp.notes === 4, JSON.stringify(imp));
   check('完全重复的同音高音符被去重', imp.dup >= 1, 'skipped=' + imp.dup);
   check('同一时刻存在多个音高（真复音）', imp.polyGroups >= 1, 'groups=' + imp.polyGroups);
   check('不应用 BPM 时用工程 BPM 换算（时间不漂移）', imp.bpmUnchanged && Math.abs(imp.sec - 0.25) < 0.002, JSON.stringify({ sec: imp.sec, bpm: imp.beforeBpm }));
   check('导入可撤销', imp.undoneTracks === imp.tracksAfter - 1, JSON.stringify(imp));
 
-  /* 3. 网格模式：复音落格 + 同音高重叠被合并 */
+  /* 3. 旧 representation='grid' 调用仍写入时间音符（不再有网格） */
   const grid = await p.eval(`(async()=>{
     const E = await import('/js/transcribe/eventir.js');
     const IM = await import('/js/io/eventimport.js');
@@ -97,13 +97,11 @@ try {
     ] }] });
     const r = IM.importEventIR(ir, { bpm: 120, applyBpm: false, representation: 'grid', gridSteps: 1 });
     const t = r.tracks[0];
-    let cells = 0; t.pat.forEach(col => col.forEach(v => { if (v > 0) cells++; }));
-    const chordStep = t.pat[0] ? t.pat[0].filter(v => v > 0).length : 0;
+    const poly = t.notes.filter(n => Math.abs(n.start - 0.06) < 0.03 || Math.abs(n.start - 0.07) < 0.03).length;
     P.doUndo(); await new Promise(r => setTimeout(r, 100));
-    return { placed: r.placed, grid: r.gridNotes, prec: r.precNotes, cells, chordStep };
+    return { placed: r.placed, grid: r.gridNotes, prec: r.precNotes, notes: t.notes.length, poly, hasPat: !!t.pat };
   })()`, { timeout: 60000 });
-  check('网格模式写入 pat 且保留和弦（同格多行）', grid.grid > 0 && grid.prec === 0 && grid.chordStep >= 2, JSON.stringify(grid));
-
+  check('旧 grid 参数按时间音符导入（保留复音、不再写 pat）', grid.placed === 3 && grid.grid === 0 && grid.notes === 3 && grid.poly >= 2 && !grid.hasPat, JSON.stringify(grid));
   /* 4. 单旋律 DSP 后端通过统一接口产出 Event IR */
   const mono = await p.eval(`(async()=>{
     const T = await import('/js/transcribe/index.js');
@@ -123,13 +121,13 @@ try {
     const E = await import('/js/transcribe/eventir.js');
     const IM = await import('/js/io/eventimport.js');
     const s = await import('/js/core/state.js');
-    const n0 = s.proj.tracks.length, steps0 = s.proj.steps;
-    const ir = E.createEventIR({ duration: 2, tracks: [{ events: [{ type:'note', onset: 0.1, offset: 0.5, pitch: 12, velocity: 90, confidence: 0.9 }] }] });
+    const n0 = s.proj.tracks.length, dur0 = s.proj.duration;
+    const ir = { version: 1, timeUnit: 'seconds', duration: 2, tracks: [{ events: [{ type: 'note', onset: 0.1, offset: 0.5, pitch: 200, velocity: 90, confidence: 0.9 }] }] };
     let msg = '';
     try { IM.importEventIR(ir, { bpm: 120, applyBpm: false }); } catch (e) { msg = e.message; }
-    return { msg, tracks: s.proj.tracks.length, steps: s.proj.steps, n0, steps0 };
+    return { msg, tracks: s.proj.tracks.length, dur: s.proj.duration, n0, dur0 };
   })()`, { timeout: 60000 });
-  check('无可落位音符时报错且工程不变', /没有音符/.test(fail.msg) && fail.tracks === fail.n0 && fail.steps === fail.steps0, JSON.stringify(fail));
+  check('无可导入音符时报错且工程不变', /没有.*音符/.test(fail.msg) && fail.tracks === fail.n0 && fail.dur === fail.dur0, JSON.stringify(fail));
 
   /* 6. 替换 / 合并导入 */
   const modes = await p.eval(`(async()=>{
@@ -179,7 +177,7 @@ try {
     const ti = s.proj.tracks.findIndex(t => t.kind !== 'drum');
     const r = IM.importEventIR(trip, { bpm: 120, applyBpm: false, representation: 'grid', grid: 't8', targetMode: 'replace', targetIndex: ti });
     const target = s.proj.tracks[ti];
-    const cells = target.pat.reduce((a, c) => a + c.filter(v => v > 0).length, 0);
+    const impNotes = target.notes.length;
     P.doUndo(); await new Promise(r2 => setTimeout(r2, 80));
     return {
       trip: trip.tracks[0].events.map(e => +e.onset.toFixed(4)),
@@ -187,7 +185,7 @@ try {
       auto: auto.tracks[0].events.map(e => +e.onset.toFixed(4)),
       t8: +t8.toFixed(4), d8: +d8.toFixed(3),
       gridFitT8: IM.gridFitsPat('t8'), gridFit8: IM.gridFitsPat('1/8'),
-      impPrec: r.precNotes, impGrid: r.gridNotes, cells,
+      impPrec: r.precNotes, impGrid: r.gridNotes, impNotes,
       timeMap: JSON.parse(E.serializeIR(trip)).timeMap
     };
   })()`, { timeout: 60000 });
@@ -195,7 +193,7 @@ try {
   check('关闭量化后原始时间不变', Math.abs(grids.off[0] - 0.26) < 1e-6, JSON.stringify(grids.off));
   check('自动量化会选择合适的网格（不会乱移）', grids.auto.every((v, i) => Math.abs(v - [0.26, 0.51][i]) < 0.13), JSON.stringify(grids.auto));
   check('网格步长正确（三连 1/3 拍、附点八分 0.375s）', Math.abs(grids.t8 - 0.1667) < 0.002 && Math.abs(grids.d8 - 0.375) < 1e-6, JSON.stringify({ t8: grids.t8, d8: grids.d8 }));
-  check('三连音不能落 16 分格（自动退回 prec）', grids.gridFitT8 === false && grids.gridFit8 === true && grids.impPrec > 0 && grids.impGrid === 0 && grids.cells === 0, JSON.stringify(grids));
+  check('三连音仍按时间音符导入（不再有网格限制）', grids.gridFitT8 === false && grids.gridFit8 === true && grids.impPrec > 0 && grids.impGrid === 0 && grids.impNotes === 2, JSON.stringify(grids));
   check('量化后的 IR 带 timeMap 且可序列化', grids.timeMap && grids.timeMap.bpm === 120 && grids.timeMap.grid === 't8', JSON.stringify(grids.timeMap));
 
   /* 8. BPM 估计（120BPM 点击轨） */

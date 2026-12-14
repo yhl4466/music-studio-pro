@@ -15,7 +15,7 @@ function check(name, ok, detail) {
 const b = await launch({ width: 1200, height: 800 });
 try {
   const p = await b.newPage(BASE + '/index.html#demo');
-  await p.waitFor("!!document.querySelector('#trackList')", { timeout: 25000 });
+  await p.waitFor("!!window.__bootOk && !!document.getElementById('dawCanvas')", { timeout: 30000 });
   await p.eval('window.__sepBase=' + JSON.stringify(SVC) + '; true');
   const out = await p.eval(`(async()=>{
     const SEP = await import('/js/transcribe/separate.js');

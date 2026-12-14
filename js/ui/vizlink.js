@@ -19,7 +19,15 @@ export function validateVizPayload(json){
   let data=null;
   try{ data=JSON.parse(json) }catch(e){ return {ok:false,reason:'工程 JSON 解析失败：'+(e&&e.message||e)} }
   if(!data||typeof data!=='object'||Array.isArray(data))return {ok:false,reason:'工程载荷不是对象'};
-  if(data.ver==null)return {ok:false,reason:'工程缺少 ver 字段'};
+  const isV2 = (+data.schema >= 2) || Array.isArray(data.notes) || (Array.isArray(data.tracks) && data.tracks.some(t => Array.isArray(t.notes)) && data.ver == null);
+  if (isV2){
+    if(!Array.isArray(data.tracks))return {ok:false,reason:'工程缺少 tracks 数组'};
+    if(!data.tracks.length)return {ok:false,reason:'工程里还没有音轨，先添加或让 AI 生成'};
+    const seconds=Number(data.duration);
+    if(!Number.isFinite(seconds)||seconds<=0)return {ok:false,reason:'工程缺少有效的曲长 duration'};
+    return {ok:true,seconds,tracks:data.tracks.length,ver:'schema '+(data.schema||2)};
+  }
+  if(data.ver==null)return {ok:false,reason:'工程缺少 ver/schema 字段'};
   if(!Number.isFinite(Number(data.steps))||Number(data.steps)<=0)return {ok:false,reason:'工程缺少有效的 steps'};
   if(!Array.isArray(data.tracks))return {ok:false,reason:'工程缺少 tracks 数组'};
   if(!data.tracks.length)return {ok:false,reason:'工程里还没有音轨，先添加或让 AI 生成'};
@@ -60,7 +68,7 @@ function goVisualizer(){
     toast('浏览器存储写入失败：'+((e&&e.message)||'空间不足'),'err');
     return false;
   }
-  toast('已移交工程（'+v.steps+' 步 · '+v.tracks+' 轨）→ 正在打开可视化页','ok');
+  toast('已移交工程（'+(v.seconds!=null?('约 '+Math.round(v.seconds)+' 秒'):(v.steps+' 步'))+' · '+v.tracks+' 轨）→ 正在打开可视化页','ok');
   navigateWithTransition('./visualizer.html');
   return true;
 }

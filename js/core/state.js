@@ -1,5 +1,6 @@
 /* [state.js] source: Pro.html 854-869, 922, 974-978, 1017-1071, 1093, 1547, 1661-1678, 2143-2147 */
 import { PREC_U_PER_STEP, KIT, MEL_ROWS, ROLES, ENGINE_DEF, ROLE_VOL, degSemi, keyBaseMidi, trackRows, accOf } from './theory.js';
+import { blankDawProject, demoDawProject } from './daw-state.js';
 /* 每小节步数：一律“每拍 4 格”的十六分网格（spb 已惰性化，不再影响逻辑） */
 /* 拍号 / 网格换算 */
 export function stepsPerQuarter(){return 4}
@@ -72,31 +73,13 @@ export function patRows(track){return trackRows(track)}
 export let proj={};
 export function setProj(v){proj=v}
 export function blankProject(){
-  return {
-    name:'未命名工程', bpm:100, swing:0, steps:32, spb:16, meterN:4, meterD:4, masterVol:1,
-    key:'C', mode:'major', keyOct:4, tracks:[], sel:-1
-  };
+  return blankDawProject();
 }
 export function applyTrackPatSize(t){const rows=patRows(t);if(t.pat.length!==t.steps||!t.pat[0]||t.pat[0].length!==rows){allocPat(t,t.steps,rows)}}
 
 /* 在 C 大调下生成一套带基本和弦的默认示例 —— 供空工程演示，之后由 AI 接管 */
 export function demoProject(){
-  const p=blankProject();
-  p.name='示例工程'; p.bpm=100; p.key='C'; p.mode='major';
-  const mk=(role,shift,name)=>{const t=newTrack('mel',role,{shift});t.name=name;p.tracks.push(t);allocPat(t,p.steps,MEL_ROWS);return t};
-  p.tracks.push(newTrack('drum','drum',{name:'鼓组'}));allocPat(p.tracks[0],p.steps,KIT.length);
-  mk('bass',-12,'贝斯');
-  mk('pad',-12,'和声垫');
-  const lead=mk('lead',12,'主旋律');
-  // 极简填充（主要靠 AI 升级后会重建）
-  const S=p.steps;
-  for(let s=0;s<S;s+=4){p.tracks[0].pat[s][0]=.9}              // kick 每拍
-  for(let s=2;s<S;s+=8)p.tracks[0].pat[s][3]=.55                // 后置闭镲
-  for(let s=4;s<S;s+=8){p.tracks[0].pat[s][1]=.8}              // snare 2/4
-  for(let s=0;s<S;s+=2)p.tracks[1].pat[s][0]=.85;               // bass root
-  for(let s=0;s<S;s+=16){for(const d of[0,2,4])p.tracks[2].pat[s][d]=.6}
-  for(let s=0;s<S;s+=4)p.tracks[3].pat[s][(s/4)%2?4:7]=.75;
-  return p;
+  return demoDawProject();
 }
 
 export let actx=null, A=null; // A = 实时图

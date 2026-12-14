@@ -7,6 +7,7 @@
 import { $, clamp } from '../core/util.js';
 import { proj, setProj, newTrack, allocPat, ensurePatSizes, pruneTrackPrec, SPB, MAX_BARS } from '../core/state.js';
 import { PREC_U_PER_STEP, ROLES, ENGINE_DEF, MEL_ROWS, KIT, trackRows, degSemi } from '../core/theory.js';
+import { normalizeDawProject, demoDawProject } from '../core/daw-state.js';
 import { b64ToBytes, inflateB64, lzDecode } from '../io/share.js';
 import { fetchShortLink, shortIdFromHash } from '../io/shortlink.js';   // #p= 短链（扫码导入谱子必需）
 import { LS_KEY } from '../core/storage.js';                            // 返回主应用时把工程移交给它
@@ -87,7 +88,7 @@ export function handoffPayload(){
   try{
     /* 必须先自检能不能解析：宁可不移交，也不能把坏数据写进主应用的存档 */
     const o=JSON.parse(lastPayloadJson);
-    if(!o||!Array.isArray(o.tracks)||!o.steps)return false;
+    if(!o||!Array.isArray(o.tracks)||!(o.notes||o.duration||o.steps||o.schema))return false;
     localStorage.setItem(LS_KEY,lastPayloadJson);
     return true;
   }catch(e){ return false }
@@ -221,46 +222,15 @@ function buildTrack(d,i,used,S){
  * @returns {{ok:boolean, reason?:string, steps?:number, tracks?:number}}
  */
 export function normalizePayload(data){
-  if(!data||typeof data!=='object'||Array.isArray(data))return {ok:false,reason:'载荷不是对象'};
-  const legacy=((+data.ver||1)<6)||data.spb===12;
-  const kU=legacy?(PREC_U_PER_STEP/3):1;
-  const S=intIn(data.steps,0,1,Math.max(1,MAX_BARS*64));  // 先硬夹一次，防异常 JSON 造成内存爆炸
-
-  setProj({
-    name:(typeof data.name==='string'&&data.name)?data.name:'未命名工程',
-    bpm:clamp(num(data.bpm,120),40,220),
-    swing:clamp(num(data.swing,0),0,80),
-    steps:S,
-    spb:16,                                               // 全局拍切分已取消：统一十六分网格（与 applyProjectData 一致）
-    meterN:0, meterD:0,                                   // 下面按合法值补齐
-    masterVol:clamp(num(data.masterVol,1),0,1.4),
-    key:(typeof data.key==='string'&&data.key)?data.key:'C',
-    mode:typeof data.mode==='string'?data.mode:'major',
-    keyOct:clamp(Math.round(num(data.keyOct,4)),0,8),
-    tracks:[], sel:0
-  });
-  proj.meterN=intIn(data.meterN,4,1,16);
-  proj.meterD=oneOf(Math.round(num(data.meterD,4)),[1,2,4,8,16],4);
-
-  const perBar=Math.max(1,SPB());
-  const lim=MAX_BARS*perBar;
-  proj.steps=clamp(Math.round(num(data.steps,perBar)||perBar),1,lim);
-
-  const used=new Set();
-  const list=Array.isArray(data.tracks)?data.tracks:[];
-  proj.tracks=[];
-  for(let i=0;i<list.length;i++){
-    const t=buildTrack(list[i],i,used,proj.steps);
-    if(t){ if(legacy)t.prec=normalizePrec(list[i].prec,t,kU); proj.tracks.push(t) }
-  }
-  if(!proj.tracks.length)return {ok:false,reason:'工程里没有任何音轨'};
-
-  ensurePatSizes();      // 重建 pat 尺寸 / 逐轨清理越界的精确时值音符
-  pruneTrackPrec&&proj.tracks.forEach(pruneTrackPrec);
-  proj.sel=0;
-  return {ok:true,steps:proj.steps,tracks:proj.tracks.length,bars:proj.steps/perBar};
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, reason: '载荷不是对象' };
+  try{
+    const p = normalizeDawProject(data);
+    setProj(p);
+    const steps = Math.max(1, Math.round((p.duration || 1) * (p.bpm || 120) / 60 * 4));
+    info.steps = steps;
+    return { ok: true, steps, tracks: p.tracks.length, bars: Math.max(1, Math.ceil((p.duration || 1) / (p.meterN * (4 / p.meterD) * 60 / p.bpm))) };
+  }catch(e){ return { ok: false, reason: String(e.message || e) } }
 }
-
 /* =========================================================================
    4. 统一装载入口
    ========================================================================= */
@@ -269,7 +239,7 @@ function jsonToProject(json,source,slot){
   let data=null;
   try{ data=JSON.parse(json) }catch(e){ info.reason='JSON 解析失败'; return null }
   if(!data||typeof data!=='object'){ info.reason='载荷不是对象'; return null }
-  if(!Array.isArray(data.tracks)&&!data.steps){ info.reason='不是工程数据（缺少 tracks/steps）'; return null }
+  if(!Array.isArray(data.tracks)){ info.reason='不是工程数据（缺少 tracks）'; return null }
   try{
     const r=normalizePayload(data);
     if(!r.ok){ info.reason=r.reason||'归一化失败'; return null }
@@ -334,22 +304,9 @@ function tryReloadForStaleModules(){
    行号 0 在 UI 上仍显示为该轨的锚点音（2 八度音阶行）。
    ========================================================================= */
 export function makeDemoProject(){
-  const S=64;
-  const drum=newTrack('drum','drum',{name:'鼓组'});
-  allocPat(drum,S,KIT.length);                        // 8 行固定鼓组行，KIT[0]=kick
-  for(const s of [0,4,8,12])drum.pat[s][0]=.9;
-
-  const lead=newTrack('mel','lead',{name:'主旋律'});
-  allocPat(lead,S,MEL_ROWS);                          // 15 行音阶行
-  const MEL=[[0,0],[2,4],[4,8],[7,12]];               // [行号, 步号] → 度数 0/2/4/7（C/E/G/C）
-  for(const [row,step] of MEL)lead.pat[step][row]=.85;
-
-  const raw={ ver:6, name:'演示工程 · 4 小节', bpm:120, swing:0, steps:S, spb:16,
-    meterN:4, meterD:4, masterVol:1, key:'C', mode:'major', keyOct:4, tracks:[drum,lead] };
-  const r=normalizePayload(raw);                      // 复用同一套归一化，保证与真实工程同构
-  return r.ok?proj:null;
+  const r = normalizePayload(demoDawProject());
+  return r.ok ? proj : null;
 }
-
 /* =========================================================================
    5. 空状态视图（居中卡片 + 返回主应用链接）
    ========================================================================= */
@@ -389,7 +346,8 @@ export function hideEmpty(){
   if(overlay)overlay.classList.add('off');
 }
 export function describe(){
-  const bars=Math.max(1,Math.round(proj.steps/Math.max(1,SPB())));
+  const barSec=Math.max(0.1,(proj.meterN||4)*(4/(proj.meterD||4))*(60/(proj.bpm||120)));
+  const bars=Math.max(1,Math.round((proj.duration||1)/barSec));
   const from=info.source==='hash'?'分享链接':'浏览器临时数据';
   return proj.name+' · '+proj.bpm+' BPM · '+bars+' 小节 · '+proj.tracks.length+' 轨（来自'+from+'）';
 }

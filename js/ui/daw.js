@@ -1,166 +1,198 @@
-/* [ui/daw.js] 新版时间轴装配：视图切换、Canvas、滚动/缩放/跟随、hooks.view 注册。
-   旧网格编辑器（js/ui/timeline.js）保留；默认进入本模块。 */
-import { proj, stepDurNow, SPB, ensurePatSizes } from '../core/state.js';
-import { hooks, clamp } from '../core/util.js';
-import { Play, rebuildEvents } from '../audio/engine.js';
-import { followOn, setFollowOn, seekToStep, updatePos } from './seek.js';
-import { structural } from './timeline.js';
-import { buildDawModel, stepToTime, midiName } from '../daw/model.js';
-import { drawDaw, LABW, RULER_H, fmtTime, timeToX, xToTime } from '../daw/render.js';
+/* [ui/daw.js] 新版 DAW 装配：编排/钢琴卷帘/力度条、轨道管理、缩放/跟随、hooks.view。 */
+import { proj } from '../core/state.js';
+import { hooks, clamp, toast } from '../core/util.js';
+import { newNote, newDawTrack, ensureProjectDuration } from '../core/daw-state.js';
+import { Play, rebuildEvents, seekToTime } from '../audio/engine.js';
+import { followOn, setFollowOn, updatePos } from './seek.js';
+import { beginEdit, commitEdit, markDirtyUI } from '../io/project.js';
+import { buildDawModel, pianoRange, midiName, snapTime, beatSec } from '../daw/model.js';
+import { drawDaw, LABW, RULER_H, LANE_H, LANE_GAP, ROW_H, VEL_H } from '../daw/render.js';
 import { bindDawInteractions } from '../daw/interact.js';
 
-const DEFAULT_PPS = 32;
-let inited = false;
-let mode = 'daw';
-let model = null;
-let els = null;
-let interact = null;
+let inited = false, els = null, interact = null, model = null;
+let lastInfoAt = 0;
 const view = {
-  pps: DEFAULT_PPS, scrollX: 0, scrollY: 0, selection: new Set(), snap: false,
-  marquee: null, curStep: 0, fitted: false, clipboard: [],
+  mode: 'arrange', pps: 60, scrollX: 0, scrollY: 0, selection: new Set(), snap: 'off',
+  marquee: null, curTime: 0, fitted: false, clipboard: [],
 };
-
-function applyBodyMode(m){
-  document.body.classList.toggle('view-daw', m === 'daw');
-  document.body.classList.toggle('view-grid', m !== 'daw');
+function updateTabUI(){
+  if (!els) return;
+  els.tabArrange.classList.toggle('on', view.mode === 'arrange');
+  els.tabPiano.classList.toggle('on', view.mode === 'piano');
+  els.tabArrange.setAttribute('aria-selected', view.mode === 'arrange' ? 'true' : 'false');
+  els.tabPiano.setAttribute('aria-selected', view.mode === 'piano' ? 'true' : 'false');
 }
-function updateToggleLabel(){
-  if (els && els.viewToggle) els.viewToggle.textContent = (mode === 'daw' ? '切换旧版网格' : '切换到新版时间线');
-}
-function stepNow(){
-  if (Play.playing && Play.uiStep != null && Play.uiStep >= 0) return Play.uiStep;
-  if (view.curStep != null) return view.curStep;
-  return Play.step || 0;
-}
-function playheadSec(){ return stepToTime(stepNow()); }
-
-function setPps(pps){
-  view.pps = clamp(+pps || DEFAULT_PPS, 2, 2400);
-  if (els && els.zoomPct) els.zoomPct.textContent = Math.round(view.pps) + ' px/s';
+function contentHeight(){
+  if (!model) return 300;
+  if (view.mode === 'arrange') return model.tracks.length * (LANE_H + LANE_GAP) + 24;
+  const info = model.tracks[model.selectedTrack];
+  if (!info) return 300;
+  const r = pianoRange(info.t);
+  return (r.hi - r.lo + 1) * ROW_H + 32 + VEL_H;
 }
 function updateSpacer(){
   if (!els || !model) return;
-  const st = els.stage.clientWidth || 1;
-  const sh = els.stage.clientHeight || 1;
-  const contentW = LABW + Math.max(0, model.duration) * view.pps + 60;
-  const contentH = RULER_H + model.contentH + 24;
-  els.spacer.style.width = Math.max(st, contentW) + 'px';
-  els.spacer.style.height = Math.max(sh, contentH) + 'px';
-  const maxX = Math.max(0, contentW - st);
-  const maxY = Math.max(0, contentH - sh);
+  const st = Math.max(1, els.stage.clientWidth), sh = Math.max(1, els.stage.clientHeight);
+  const cw = LABW + Math.max(8, model.duration) * view.pps + 80;
+  const ch = Math.max(sh, contentHeight());
+  els.spacer.style.width = Math.max(st, cw) + 'px';
+  els.spacer.style.height = ch + 'px';
+  const maxX = Math.max(0, cw - st), maxY = Math.max(0, ch - sh);
   if (els.scroll.scrollLeft > maxX) els.scroll.scrollLeft = maxX;
   if (els.scroll.scrollTop > maxY) els.scroll.scrollTop = maxY;
-  view.scrollX = els.scroll.scrollLeft;
-  view.scrollY = els.scroll.scrollTop;
+  view.scrollX = els.scroll.scrollLeft; view.scrollY = els.scroll.scrollTop;
+}
+function draw(){
+  if (!els || !model) return;
+  try{ drawDaw(els.canvas, model, view, { playTime: view.curTime }); }catch(e){ console.error('[daw] draw', e); }
 }
 function fit(){
   if (!els || !model) return;
   const w = Math.max(240, (els.stage.clientWidth || 800) - LABW - 24);
   const dur = Math.max(8, model.duration || 8);
-  setPps(clamp(w / dur, 1.5, 400));
-  els.scroll.scrollLeft = 0;
-  view.scrollX = 0;
-  updateSpacer();
-  draw();
+  view.pps = clamp(w / dur, 2, 800);
+  els.scroll.scrollLeft = 0; view.scrollX = 0;
+  updateSpacer(); draw(); updateZoomLabel();
 }
+function updateZoomLabel(){ if (els && els.zoomPct) els.zoomPct.textContent = Math.round(view.pps) + ' px/s'; }
 function zoomAt(factor, t){
   if (!els || !model) return;
-  const anchorX = timeToX(t, view);
-  setPps(view.pps * factor);
-  els.scroll.scrollLeft = Math.max(0, LABW + t * view.pps - anchorX);
+  const anchorX = LABW + (+t || 0) * view.pps - els.scroll.scrollLeft;
+  view.pps = clamp(view.pps * factor, 2, 2400);
+  els.scroll.scrollLeft = Math.max(0, LABW + (+t || 0) * view.pps - anchorX);
   view.scrollX = els.scroll.scrollLeft;
-  updateSpacer();
-  draw();
+  updateSpacer(); draw(); updateZoomLabel();
 }
-function draw(){
-  if (!els || mode !== 'daw') return;
-  if (!model) model = buildDawModel();
-  try{ drawDaw(els.canvas, model, view, { playTime: playheadSec() }); }catch(e){}
-}
-function followIfNeeded(step){
-  if (!els || !followOn || mode !== 'daw') return;
-  const t = stepToTime(step);
-  const w = Math.max(1, (els.stage.clientWidth || 0) - LABW);
-  if (w < 40) return;
-  const rel = (t * view.pps - els.scroll.scrollLeft) / w;
-  if (rel > 0.88 || rel < 0){
-    els.scroll.scrollLeft = Math.max(0, t * view.pps - w * 0.12);
-    view.scrollX = els.scroll.scrollLeft;
-  }
+function updateTrackSelect(){
+  if (!els || !els.trackSel) return;
+  const cur = proj.sel;
+  if (!model || !model.tracks.length){ els.trackSel.innerHTML = '<option value="-1">（无轨道）</option>'; els.trackSel.disabled = true; return; }
+  els.trackSel.disabled = false;
+  els.trackSel.innerHTML = model.tracks.map(info => '<option value="' + info.ti + '"' + (info.ti === (cur >= 0 ? cur : 0) ? ' selected' : '') + '>' + String(info.t.name || '音轨').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])) + '</option>').join('');
+  if (cur < 0 || cur >= model.tracks.length){ proj.sel = model.tracks.length ? 0 : -1; }
 }
 function updateInfo(){
   if (!els || !els.info) return;
-  try{
-    if (!model) model = buildDawModel();
-    const sel = view.selection || new Set();
-    const evs = (model.events || []).filter(e => sel.has(e.key));
-    if (evs.length){
-      const e = evs[0];
-      const pitch = proj.tracks[e.ti] && proj.tracks[e.ti].kind === 'drum' ? (els && '鼓点') : midiName(e.midi);
-      els.info.textContent = (evs.length > 1 ? '选中 ' + evs.length + ' 个 · ' : '选中 1 个 · ') +
-        '起点 ' + e.start.toFixed(3) + 's · 时值 ' + e.dur.toFixed(3) + 's · ' + pitch;
-    } else {
-      els.info.textContent = '播放头 ' + fmtTime(playheadSec()) + ' / 总长 ' + fmtTime(model.duration);
-    }
-  }catch(e){}
+  if (!model) return;
+  const sel = view.selection;
+  const evs = model.events.filter(e => sel.has(e.note.id));
+  if (evs.length){
+    const e = evs[0], drum = e.track.kind === 'drum';
+    els.info.textContent = (evs.length > 1 ? '选中 ' + evs.length + ' 个 · ' : '') + '起点 ' + e.start.toFixed(3) + 's · 时值 ' + e.dur.toFixed(3) + 's · ' + midiName(e.pitch, drum);
+  } else {
+    const info = model.tracks[model.selectedTrack];
+    const name = info ? info.t.name || '音轨' : '无轨道';
+    els.info.textContent = (info ? name + ' · ' + info.notes.length + ' 音' : name) + ' · 总长 ' + (proj.duration || 0).toFixed(1) + 's';
+  }
+}
+function centerPianoOnNotes(){
+  if (view.mode !== 'piano' || !model || !els) return;
+  const info = model.tracks[model.selectedTrack]; if (!info) return;
+  const r = pianoRange(info.t);
+  const notes = info.t.notes || [];
+  let pitch = (r.lo + r.hi) / 2;
+  if (notes.length){ let sum = 0; for (const n of notes) sum += (+n.pitch || 60); pitch = sum / notes.length; }
+  const pv = Math.max(80, (els.stage.clientHeight || 600) - RULER_H - VEL_H);
+  const rows = r.hi - r.lo + 1;
+  const rowIdx = Math.max(0, Math.min(rows - 1, r.hi - pitch));
+  const maxScroll = Math.max(0, rows * ROW_H - pv);
+  els.scroll.scrollTop = clamp(rowIdx * ROW_H + ROW_H / 2 - pv / 2, 0, maxScroll);
+  view.scrollY = els.scroll.scrollTop;
 }
 function refresh(full){
-  if (!inited || mode !== 'daw') return;
-  if (!proj || !proj.tracks){ return; }
-  try{ ensurePatSizes() }catch(e){}
-  /* 新版时间轴不建旧网格 DOM，但播放引擎仍依赖 proj._ev/_precByStep：
-     每次工程结构刷新都必须重建，否则默认视图下播放是静音（Play.step 在走、RMS=0）。 */
-  try{ rebuildEvents() }catch(e){}
+  if (!inited) return;
+  if (!proj || !proj.tracks) return;
+  ensureProjectDuration(proj, 0);
+  rebuildEvents();
   model = buildDawModel();
   if (interact) interact.pruneSelection(model);
-  if (els.empty) els.empty.hidden = (proj.tracks && proj.tracks.length > 0);
-  if (!view.fitted && els.stage && els.stage.clientWidth > 0){
-    view.fitted = true;
-    if (model.duration > 0 && proj.tracks.length) fit(); else { setPps(DEFAULT_PPS); updateSpacer(); draw(); }
-  } else {
-    updateSpacer();
-    draw();
-  }
-  try{ updatePos(view.curStep != null ? view.curStep : (Play.step || 0)) }catch(e){}
-  updateInfo();
-  updateToggleLabel();
+  if (proj.sel < 0 || proj.sel >= proj.tracks.length) proj.sel = model.tracks.length ? 0 : -1;
+  model.selectedTrack = (proj.sel >= 0 && proj.sel < model.tracks.length) ? proj.sel : -1;
+  if (els.empty) els.empty.hidden = !!(proj.tracks && proj.tracks.length);
+  if (els.trackSel) els.trackSel.style.display = (proj.tracks && proj.tracks.length) ? '' : 'none';
+  updateTrackSelect();
+  if (!view.fitted && els.stage && els.stage.clientWidth > 0){ view.fitted = true; fit(); }
+  else { updateSpacer(); draw(); }
+  updateInfo(); updateTabUI(); updateZoomLabel();
+  if (els.follow) els.follow.checked = !!followOn;
+  try{ updatePos(Play.time || 0) }catch(e){}
 }
-function onStep(step){
-  view.curStep = step;
-  if (mode !== 'daw') return;
-  followIfNeeded(step);
+function onTime(t){
+  view.curTime = Math.max(0, +t || 0);
+  if (followOn && els && model){
+    const w = Math.max(1, (els.stage.clientWidth || 0) - LABW);
+    if (w > 40){
+      const rel = (view.curTime * view.pps - els.scroll.scrollLeft) / w;
+      if (rel > 0.88 || rel < 0){ els.scroll.scrollLeft = Math.max(0, view.curTime * view.pps - w * 0.12); view.scrollX = els.scroll.scrollLeft; }
+    }
+  }
   draw();
-  updateInfo();
+  const now = performance.now();
+  if (now - lastInfoAt > 90){ lastInfoAt = now; updateInfo(); }
+}
+function addNote(track, start, dur, pitch, vel){
+  if (!track) return null;
+  const n = newNote({ start, dur, pitch, vel });
+  if (!Array.isArray(track.notes)) track.notes = [];
+  track.notes.push(n);
+  track.notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+  return n;
 }
 function selectTrack(ti){
+  if (!model || ti < 0 || ti >= model.tracks.length) return;
   proj.sel = ti;
-  try{ hooks.inspector?.selectTab?.('track'); hooks.inspector?.render?.(); }catch(e){}
+  model.selectedTrack = ti;
+  updateTrackSelect();
+  if (view.mode === 'piano') centerPianoOnNotes();
+  try{ hooks.inspector?.render?.(); }catch(e){}
+  refresh();
 }
-function seekToSec(sec){
-  const st = Math.max(0, Math.round((+sec || 0) / Math.max(1e-4, stepDurNow())));
-  view.curStep = st;
-  try{ seekToStep(st) }catch(e){ draw(); updateInfo(); }
+function setMode(m){
+  const next = m === 'piano' ? 'piano' : 'arrange';
+  if (view.mode === next) return;
+  view.mode = next; view.scrollY = 0; view.selection.clear(); view.marquee = null;
+  if (els.scroll) els.scroll.scrollTop = 0;
+  updateTabUI(); updateSpacer();
+  if (next === 'piano'){ centerPianoOnNotes(); updateSpacer(); }
+  draw(); updateInfo();
 }
-function getPlaySec(){ return playheadSec(); }
-
-function setMode(next, persist){
-  const m = next === 'grid' ? 'grid' : 'daw';
-  if (m === mode){ if (m === 'daw') requestAnimationFrame(() => refresh(true)); return; }
-  mode = m;
-  applyBodyMode(mode);
-  if (persist !== false){ try{ localStorage.setItem('mpView', mode) }catch(e){} }
-  if (!els) return;
-  if (mode === 'daw'){
-    els.pane.hidden = false;
-    els.timeline.hidden = true;
-    updateToggleLabel();
-    requestAnimationFrame(() => refresh(true));
-  } else {
-    els.pane.hidden = true;
-    els.timeline.hidden = false;
-    updateToggleLabel();
-    try{ structural(true); }catch(e){}
-  }
+function addTrack(kind){
+  beginEdit();
+  const role = kind === 'drum' ? 'drum' : 'lead';
+  const t = newDawTrack(kind === 'drum' ? 'drum' : 'mel', role, { name: kind === 'drum' ? '鼓组' : '主旋律' });
+  proj.tracks.push(t); proj.sel = proj.tracks.length - 1;
+  commitEdit(); markDirtyUI(); refresh();
+  try{ hooks.inspector?.render?.(); }catch(e){}
+  toast(kind === 'drum' ? '已添加鼓轨' : '已添加旋律轨', 'ok');
+}
+function delTrack(){
+  if (!model || proj.sel < 0 || !proj.tracks[proj.sel]) return;
+  beginEdit();
+  const name = proj.tracks[proj.sel].name || '音轨';
+  proj.tracks.splice(proj.sel, 1);
+  proj.sel = Math.min(proj.sel, proj.tracks.length - 1);
+  commitEdit(); markDirtyUI(); refresh();
+  try{ hooks.inspector?.render?.(); }catch(e){}
+  toast('已删除「' + name + '」', 'ok');
+}
+function quantize(){
+  if (!model) return;
+  const grid = view.snap === 'off' ? 0.25 : view.snap;
+  const sel = view.selection; const evs = model.events.filter(e => sel.has(e.note.id));
+  const target = evs.length ? evs : model.events.filter(e => e.ti === model.selectedTrack);
+  if (!target.length) return;
+  beginEdit();
+  for (const ev of target) ev.note.start = Math.max(0, snapTime(ev.note.start, grid));
+  commitEdit(); markDirtyUI(); refresh();
+}
+function transpose(semi){
+  if (!model) return;
+  const sel = view.selection; let evs = model.events.filter(e => sel.has(e.note.id));
+  if (!evs.length) evs = model.events.filter(e => e.ti === model.selectedTrack);
+  if (!evs.length) return;
+  beginEdit();
+  for (const ev of evs) ev.note.pitch = clamp(Math.round(ev.note.pitch) + semi, 0, 127);
+  commitEdit(); markDirtyUI(); refresh();
 }
 
 export function initDaw(){
@@ -170,72 +202,60 @@ export function initDaw(){
     scroll: document.getElementById('dawScroll'), spacer: document.getElementById('dawSpacer'),
     canvas: document.getElementById('dawCanvas'), empty: document.getElementById('dawEmpty'),
     info: document.getElementById('dawInfo'), zoomPct: document.getElementById('dawZoomPct'),
-    snap: document.getElementById('dawSnap'), follow: document.getElementById('dawFollow'),
-    viewToggle: document.getElementById('viewToggle'), timeline: document.getElementById('timeline'),
+    follow: document.getElementById('dawFollow'), trackSel: document.getElementById('dawTrackSel'),
+    tabArrange: document.getElementById('dawViewArrange'), tabPiano: document.getElementById('dawViewPiano'),
+    snap: document.getElementById('dawSnap'),
   };
   if (!els.pane || !els.stage || !els.canvas || !els.scroll) return;
   inited = true;
-  /* 模式：URL ?view=grid|daw 优先（测试/旧版入口），其次 localStorage，默认 daw */
-  let m = 'daw';
-  try{ const q = new URLSearchParams(location.search).get('view'); if (q === 'grid' || q === 'daw') m = q; else { const s = localStorage.getItem('mpView'); if (s === 'grid' || s === 'daw') m = s; } }catch(e){}
-  mode = m;
-  applyBodyMode(mode);
-  els.pane.hidden = mode !== 'daw';
-  els.timeline.hidden = mode === 'daw';
-  updateToggleLabel();
-  setPps(DEFAULT_PPS);
-  if (els.follow) els.follow.checked = !!followOn;
-  if (els.snap) view.snap = !!els.snap.checked;
-
+  try{ const s = localStorage.getItem('mpDawSnap'); if (els.snap && s && els.snap.querySelector('option[value="' + s + '"]')) els.snap.value = s; }catch(e){}
+  view.snap = els.snap ? els.snap.value : 'off';
+  updateTabUI();
   hooks.view = {
-    active: () => mode === 'daw',
-    refresh: (full) => refresh(full),
-    onStep: (step) => onStep(step),
-    zoomBy: (f) => zoomAt(f, playheadSec()),
+    active: () => true,
+    refresh: () => refresh(true),
+    onTime: (t) => onTime(t),
+    zoomBy: (f) => zoomAt(f, view.curTime),
     fit: () => fit(),
     syncFollow: () => { if (els && els.follow) els.follow.checked = !!followOn; },
   };
   interact = bindDawInteractions({
     scrollEl: els.scroll, canvas: els.canvas, view,
     getModel: () => model, redraw: draw, refresh: () => refresh(true),
-    isActive: () => mode === 'daw',
-    seekToSec,
-    getPlaySec, selectTrack,
-    updateInfo,
-    zoomAt,
+    isActive: () => inited,
+    seekToTime: (t) => seekToTime(t),
+    getPlayTime: () => (Play && Play.playing) ? Play.time : view.curTime,
+    selectTrack, updateInfo, zoomAt, setMode, addNote,
     clipboard: view.clipboard,
   });
-
-  if (els.viewToggle) els.viewToggle.onclick = () => setMode(mode === 'daw' ? 'grid' : 'daw', true);
-  if (els.snap) els.snap.onchange = () => { view.snap = !!els.snap.checked; try{ localStorage.setItem('mpDawSnap', view.snap ? '1' : '0') }catch(e){}; updateInfo(); };
-  if (els.follow) els.follow.onchange = () => { setFollowOn(!!els.follow.checked); };
-  document.getElementById('dawZoomIn')?.addEventListener('click', () => zoomAt(1.25, playheadSec()));
-  document.getElementById('dawZoomOut')?.addEventListener('click', () => zoomAt(0.8, playheadSec()));
-  document.getElementById('dawZoomFit')?.addEventListener('click', () => fit());
-  try{ if (localStorage.getItem('mpDawSnap') === '1' && els.snap){ els.snap.checked = true; view.snap = true; } }catch(e){}
-
+  if (els.tabArrange) els.tabArrange.onclick = () => setMode('arrange');
+  if (els.tabPiano) els.tabPiano.onclick = () => setMode('piano');
+  if (els.trackSel) els.trackSel.onchange = () => selectTrack(+els.trackSel.value);
+  document.getElementById('dawAddMel')?.addEventListener('click', () => addTrack('mel'));
+  document.getElementById('dawAddDrum')?.addEventListener('click', () => addTrack('drum'));
+  document.getElementById('dawDelTrack')?.addEventListener('click', delTrack);
+  document.getElementById('dawQuant')?.addEventListener('click', quantize);
+  document.getElementById('dawTransUp')?.addEventListener('click', () => transpose(1));
+  document.getElementById('dawTransDown')?.addEventListener('click', () => transpose(-1));
+  document.getElementById('dawZoomIn')?.addEventListener('click', () => zoomAt(1.25, view.curTime));
+  document.getElementById('dawZoomOut')?.addEventListener('click', () => zoomAt(0.8, view.curTime));
+  document.getElementById('dawZoomFit')?.addEventListener('click', fit);
+  if (els.snap) els.snap.onchange = () => { view.snap = els.snap.value; try{ localStorage.setItem('mpDawSnap', view.snap) }catch(e){}; updateInfo(); };
+  if (els.follow) els.follow.onchange = () => setFollowOn(!!els.follow.checked);
   els.scroll.addEventListener('scroll', () => {
-    view.scrollX = els.scroll.scrollLeft; view.scrollY = els.scroll.scrollTop;
-    if (mode === 'daw') draw();
+    view.scrollX = els.scroll.scrollLeft; view.scrollY = els.scroll.scrollTop; draw();
   }, { passive: true });
-  window.addEventListener('resize', () => {
-    if (mode === 'daw'){ updateSpacer(); draw(); }
-  });
+  window.addEventListener('resize', () => { if (inited){ updateSpacer(); draw(); } });
   try{
     if (typeof ResizeObserver === 'function'){
-      const ro = new ResizeObserver(() => { if (mode === 'daw'){ updateSpacer(); draw(); } });
+      const ro = new ResizeObserver(() => { if (inited){ updateSpacer(); draw(); } });
       ro.observe(els.stage);
     }
   }catch(e){}
-  if (!els.follow) { /* no */ }
+  requestAnimationFrame(() => { try{ refresh(true) }catch(e){} });
 }
 
-/* 供外部（测试/其他模块）读取当前视图与强制刷新 */
-export function isDawActive(){ return inited && mode === 'daw'; }
 export function refreshDaw(){ refresh(true); }
-export function setDawView(m){ setMode(m, true); }
-export function getDawView(){ return view; }
-export function getDawModel(){ return model; }
-
-/* 旧版「跟随」按钮切换时同步 DAW 复选框 */
-export function syncDawFollow(){ if (els && els.follow) els.follow.checked = !!followOn; }
+export { view as dawView };
+export function isDawActive(){ return true; }
+export { quantize, transpose, addTrack, delTrack };

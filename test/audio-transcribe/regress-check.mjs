@@ -3,7 +3,7 @@ import { launch } from './cdp.mjs';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 mkdirSync('test/audio-transcribe/out', { recursive: true });
-const BASE = process.argv[2] || 'http://127.0.0.1:8099';
+const BASE = process.argv[2] || 'http://127.0.0.1:8098';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
 function check(name, ok, detail) {
@@ -11,10 +11,11 @@ function check(name, ok, detail) {
   console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' -- ' + detail : ''));
   if (!ok) process.exitCode = 1;
 }
-const b = await launch({ width: 1500, height: 980, extraArgs: ['--autoplay-policy=no-user-gesture-required'] });
+const b = await launch({ width: 1500, height: 980, extraArgs: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 try {
-  const p = await b.newPage(BASE + '/index.html?view=grid#demo');
-  await p.waitFor("!!document.querySelector('#trackList .tgroup')", { timeout: 25000 });
+  const p = await b.newPage(BASE + '/index.html#demo');
+  await p.waitFor("!!window.__bootOk && !!document.getElementById('dawCanvas')", { timeout: 30000 });
+  await sleep(500);
 
   // 1. 帮助弹窗（本次改过文案）能打开，且包含新章节
   const help = await p.eval('(()=>{document.querySelector("#menuBtn").click();document.querySelector("[data-act=help]").click();var c=document.querySelector(".modal-card");return {open:!!c,txt:c?c.textContent:""}})()');

@@ -11,7 +11,7 @@ function check(name, ok, detail) {
 const b = await launch({ width: 1100, height: 800 });
 try {
   const p = await b.newPage(BASE + '/index.html#demo');
-  await p.waitFor("!!document.querySelector('#trackList')", { timeout: 25000 });
+  await p.waitFor("!!window.__bootOk && !!document.getElementById('dawCanvas')", { timeout: 30000 });
   const out = await p.eval(`(async()=>{
     const T = await import('/js/transcribe/index.js');
     const backend = T.createBackend('mono-dsp');

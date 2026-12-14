@@ -29,3 +29,12 @@ body.view-daw .stageTop #regionInfo{display:none!important}
 body.view-daw #timeline{display:none!important}
 body.view-grid #dawPane{display:none!important}
 @media (max-width:760px){.dawHint{display:none}.dawBar{padding:6px 8px;gap:5px}}
+/* 新版 DAW：视图标签 / 轨道栏 */
+.dawTabs{display:inline-flex;gap:2px;background:var(--ctl-bg2);border:1px solid var(--line);border-radius:8px;padding:2px}
+.dawTab{appearance:none;border:0;background:transparent;color:var(--mut);font:600 12px var(--sans,system-ui);padding:5px 12px;border-radius:6px;cursor:pointer}
+.dawTab.on{background:var(--acc);color:#081018}
+.dawTab:hover:not(.on){color:var(--txt)}
+.dawTag{margin-left:auto;font:600 11px var(--mono,monospace);color:var(--acc);border:1px solid rgba(var(--acc-rgb),.4);background:rgba(var(--acc-rgb),.08);padding:3px 9px;border-radius:20px}
+.dawBar select.miniSel{height:26px}
+.dawBar .btn.sm{height:26px}
+.dawInfo{max-width:36vw}

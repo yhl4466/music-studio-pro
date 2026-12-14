@@ -10,8 +10,8 @@
    3) maxSeconds 真正截断调度：只排 ceil(maxSeconds/stepDur) 步，不再把整首排进图。
    另外：模块级渲染串行锁——同一时刻只允许一次离线渲染在飞。
    依赖方向：viz → core + audio；不 import 任何 ui 模块，不触碰主应用 DOM/全局 UI。 */
-import { setProj, stepDurNow, SPB, barSeconds } from '../core/state.js';
-import { rebuildEvents, fireStep } from '../audio/engine.js';
+import { setProj, barSeconds } from '../core/state.js';
+import { rebuildEvents, scheduleNote } from '../audio/engine.js';
 import { freqOf } from '../core/theory.js';
 import { clamp } from '../core/util.js';
 
@@ -70,36 +70,25 @@ function buildOfflineGraph(oc){
 }
 /* ---------- 时长 / 内存估算 ---------- */
 function tailNeedFor(proj){
-  const dur=stepDurNow();
-  let maxLenStep=1;
-  const ev=proj&&proj._ev;
-  if(Array.isArray(ev)){
-    for(const tk of ev){ if(!Array.isArray(tk))continue;
-      for(const es of tk){ if(!Array.isArray(es))continue;
-        for(const e of es){ if(e&&e.len&&e.len>maxLenStep)maxLenStep=e.len }
-      }
-    }
-  }
-  return clamp(maxLenStep*dur+0.9,2.6,8);        // 释音 + 余韵
+  let maxDur = 1;
+  for (const t of (proj && proj.tracks) || []) for (const n of t.notes || []) maxDur = Math.max(maxDur, +n.dur || 0);
+  return clamp(maxDur + 0.9, 2.6, 8);
 }
 function stepsForCap(cap,dur){
   return cap==null?null:Math.max(1,Math.ceil(cap/dur)+1);
 }
 function estFor(proj,cap){
-  const p=proj||{};
-  const steps=Math.max(1,Math.round(Number(p.steps)||1));
-  const stepDur=stepDurNow();
-  const capSteps=stepsForCap(cap,stepDur);
-  const usedSteps=(capSteps!=null)?Math.min(steps,capSteps):steps;
-  const body=usedSteps*stepDur;
-  const tail=tailNeedFor(p);
-  const full=steps*stepDur+tail;
-  const partial=(cap!=null&&cap<full);
-  const seconds=partial?cap:(steps*stepDur+tail);
-  return { steps, usedSteps, stepDur, body, tail, full, seconds,
-           partial, cappedTo:partial?cap:null,
-           bytes:Math.ceil(seconds*BYTES_PER_SEC),
-           bars:steps/Math.max(1,SPB()) };
+  const p = proj || {};
+  const dur = Math.max(0.5, +p.duration || 1);
+  const bpm = Math.max(20, +p.bpm || 120), meterN = Math.max(1, p.meterN || 4), meterD = p.meterD || 4;
+  const stepDur = 60 / bpm / 4;
+  const tail = tailNeedFor(p);
+  const full = dur + tail;
+  const partial = (cap != null && cap < full);
+  const seconds = partial ? cap : full;
+  const steps = Math.max(1, Math.round(dur / stepDur));
+  return { steps, usedSteps: steps, stepDur, body: dur, tail, full, seconds, partial, cappedTo: partial ? cap : null,
+    bytes: Math.ceil(seconds * BYTES_PER_SEC), bars: Math.max(1, Math.round(dur / (meterN * (4 / meterD) * 60 / bpm))) };
 }
 function capOf(opts){
   return (opts&&opts.maxSeconds!=null)?clamp(Number(opts.maxSeconds)||0,1,MAX_SECONDS*4):null;
@@ -117,12 +106,10 @@ export function isTooLong(proj,opts={}){
 export function analyzeNodes(proj){
   if(proj&&!proj._ev){ try{ setProj(proj); rebuildEvents() }catch(e){} }
   const byTrack=(proj.tracks||[]).map((t,i)=>{
-    let notes=0,steps=0;
-    const tk=(proj._ev&&proj._ev[i])||[];
-    for(const es of tk){ if(es&&es.length){ steps++; notes+=es.length } }
+    const notes=(t.notes||[]).length;
     const oscPer=(t.kind==='drum')?1:((t.nOsc||1)+1);
     const perNote=oscPer+3;
-    return {轨:i,name:t.name,kind:t.kind,engine:t.engine,音符数:notes,有音符步数:steps,每音节点:perNote,小计:notes*perNote};
+    return {轨:i,name:t.name,kind:t.kind,engine:t.engine,音符数:notes,有音符步数:0,每音节点:perNote,小计:notes*perNote};
   });
   const notesTotal=byTrack.reduce((a,b)=>a+b.音符数,0);
   const sum=byTrack.reduce((a,b)=>a+b.小计,0);
@@ -169,7 +156,7 @@ export async function renderProject(proj,onProgress,opts={}){
     try{ G=null }catch(e){}
     try{ if(!renderStarted&&off&&typeof off.close==='function'){ const r=off.close(); if(r&&r.catch)r.catch(()=>{}) } }catch(e){}
     try{ const a=off; off=null; a&&void 0 }catch(e){}
-    try{ if(proj)proj._ev=null }catch(e){}
+    try{ if(proj)proj._notes=null }catch(e){}
   };
 
   try{
@@ -213,61 +200,32 @@ export async function renderProject(proj,onProgress,opts={}){
     G.master.connect(post);
     post.connect(off.destination);
 
-    const S=est.steps, dur=est.stepDur;
-    const Sched=est.usedSteps;                       // maxSeconds 时只排到该步，不再排全曲
-    const sw=clamp(Number(proj.swing)||0,0,80)/100;
-    let notes=0;
-
-    /* 进度分段（onProgress 签名保持 (pct,text) 不变）：
-       0-5% 初始化 → 5-50% 调度音符（每 24 步一次，真实步数）→ 50-95% 渲染（时间估算驱动）→ 100% 完成。
-       两段各自映射到自己的区间，保证整条曲线单调不减（早期版本两段共用 5-95 映射，
-       导致调度末尾冲到 95% 后渲染段又跳回 50%，进度条会倒退）。 */
-    const OFF=5, SCHED_END=50, REND_END=95;
-    const schedPct=(frac)=>OFF+clamp(frac,0,1)*(SCHED_END-OFF);
-    const rendPct=(frac)=>SCHED_END+clamp(frac,0,1)*(REND_END-SCHED_END);
-
-    prog(OFF,'编写音符 0/'+Sched+' 步...');
-    const schedT0=now();
-    /* 让出主线程：**同时**用步数与时间两个闸门。
-       原来固定"每 24 步让出一次"，但一步的实际开销随轨数×复音数变化 —— 6 轨密集工程里
-       24 步可能同步跑上百毫秒，界面就是在这段时间里"卡住不动"的。
-       现在每 8 步或每 12ms 就先让出（谁先到算谁），单次同步时间有上界。
-       进度回调另加 100ms 节流：进度条每 8 步改一次 DOM 没有意义，还会把让出的收益吃回去。 */
-    let lastYield=now(), lastProg=0, lastProgStep=-1;
-    for(let s=0;s<Sched;s++){
-      if(_cancelFlag){ discard(); return {status:'cancelled'} }
-      const nom=s*dur;
-      const t=nom+((s%2===1&&sw>0)?dur*sw*.5:0);
-      fireStep(s,t,off,G.master,nom);                // dest 必须传 G.master，否则延迟 send 不生效
-      /* 统计已排程的音符数。
-         ⚠ 这里原来写的是 `proj._ev[s]`（s 是**步号**），但 `proj._ev` 是**按轨**索引的
-         （见 core/audio/engine.js 的 rebuildEvents：`proj._ev = proj.tracks.map(t => arr)`，
-         每轨一个 `arr[step] = [{row,midi,vel,len}]`）。
-         用步号去索引轨数组，取到的是"第 s 条轨的全部步数组"，
-         于是 `row[i]` 恒为 undefined、`notes` 永远是 0 —— 表现为完成提示与
-         `__vz.cover.last` 里的"音符数 / 音符总数"一直显示 0。
-         正确做法：对每个步号遍历所有轨，累加该步实际触发的音符条数。 */
-      if(proj._ev){
-        for(let ti=0;ti<proj._ev.length;ti++){
-          const es=proj._ev[ti]&&proj._ev[ti][s];
-          if(es)notes+=es.length;
-        }
-      }
-      const tNow=now();
-      const bySteps=((s+1)%STEPS_PER_YIELD===0)||s===Sched-1;
-      const byTime=(tNow-lastYield)>=YIELD_MS;
-      if(bySteps||byTime){
-        const done=(s+1)/Sched;
-        if(tNow-lastProg>=PROG_MS||s===Sched-1){
-          lastProg=tNow; lastProgStep=s+1;
-          prog(schedPct(done),'编写音符 '+(s+1)+'/'+Sched+' 步...');
-        }
-        lastYield=tNow;
+    const noteList = Array.isArray(proj._notes) ? proj._notes : rebuildEvents();
+    const limitSec = est.partial ? est.cappedTo : Infinity;
+    const todo = noteList.filter(e => e.start < limitSec);
+    let notes = 0;
+    const OFF = 5, SCHED_END = 50, REND_END = 95;
+    const schedPct = (frac) => OFF + clamp(frac, 0, 1) * (SCHED_END - OFF);
+    const rendPct = (frac) => SCHED_END + clamp(frac, 0, 1) * (REND_END - SCHED_END);
+    prog(OFF, '编写音符 0/' + todo.length + '...');
+    const schedT0 = now();
+    let lastYield = now(), lastProg = 0, lastProgI = -1;
+    for (let i = 0; i < todo.length; i++){
+      if (_cancelFlag){ discard(); return {status:'cancelled'}; }
+      const e = todo[i];
+      if (scheduleNote(off, G.master, e.ti, e.note, e.start)) notes++;
+      const tNow = now();
+      const byN = ((i + 1) % 48 === 0) || i === todo.length - 1;
+      const byTime = (tNow - lastYield) >= YIELD_MS;
+      if (byN || byTime){
+        const done = (i + 1) / Math.max(1, todo.length);
+        if (tNow - lastProg >= PROG_MS || i === todo.length - 1){ lastProg = tNow; lastProgI = i + 1; prog(schedPct(done), '编写音符 ' + (i + 1) + '/' + todo.length + '...'); }
+        lastYield = tNow;
         await yieldNow();
       }
     }
-    if(lastProgStep!==Sched)prog(schedPct(1),'编写音符 '+Sched+'/'+Sched+' 步...');
-    const schedMs=Math.round(now()-schedT0);
+    if (lastProgI !== todo.length) prog(schedPct(1), '编写音符 ' + todo.length + '/' + todo.length + '...');
+    const Sched = todo.length;    const schedMs=Math.round(now()-schedT0);
     /* 本工程的"振荡器-秒"：ETA 用它换算，比"音频时长"贴合真实成本得多（见 makeEta 注释） */
     const workU=workUnits(proj);
 
@@ -317,7 +275,7 @@ export async function renderProject(proj,onProgress,opts={}){
     console.error('[viz-render] 渲染失败',e);
     return {status:'error',message:(e&&e.message)?e.message:String(e)};
   }finally{
-    try{ if(proj)proj._ev=null }catch(e){}
+    try{ if(proj)proj._notes=null }catch(e){}
     _busy=false; _activeCtl=null; _cancelFlag=false;
   }
 }
@@ -537,23 +495,14 @@ export function makeEta(seconds,opts={}){
 }
 /* 工程规模 → workU（振荡器-秒）。与 synth.js 实际建节点的方式一一对应，用来喂 ETA。 */
 export function workUnits(proj){
-  const ev=proj&&proj._ev;
-  const trk=proj&&proj.tracks;
-  if(!Array.isArray(ev)||!Array.isArray(trk))return 0;
-  const dur=stepDurNow();
-  let u=0;
-  for(let ti=0;ti<trk.length;ti++){
-    const t=trk[ti], row=ev[ti];
-    if(!t||!Array.isArray(row))continue;
-    const per=(t.kind==='drum')?1:((t.nOsc||1)+1);   // 见 synth.js：振荡器数 = freqs × PARTIALS + 子振荡器
-    for(let s=0;s<row.length;s++){
-      const es=row[s]; if(!es||!es.length)continue;
-      for(let i=0;i<es.length;i++) u+=per*Math.max(1,es[i].len||1)*dur;
-    }
+  const trk = proj && proj.tracks; if (!Array.isArray(trk)) return 0;
+  let u = 0;
+  for (const t of trk){
+    const per = (t.kind === 'drum') ? 1 : ((t.nOsc || 1) + 1);
+    for (const n of (t.notes || [])) u += per * Math.max(0.02, +n.dur || 0.02);
   }
   return u;
 }
-
 /* 秒数 → m:ss。注意：可视化页的时间显示目前在 main.js 里内联了同一套实现
    （`Math.floor(s/60)+':'+String(s%60).padStart(2,'0')`），本函数没有调用者，
    所以已删除以免留下第二份"看起来该用但没人用"的实现。

@@ -1,0 +1,101 @@
+# 全量 DAW 重构（第二阶段）
+
+> 目标：**完全脱离网格**。工程数据以秒级音符为唯一真源，播放/编辑/AI/识别/可视化/导出/存档全部只读 notes。
+> 旧网格代码不再被主程序加载；旧工程通过迁移函数转换一次。
+
+## 1. 新数据模型（schema v2）
+
+```js
+proj = {
+  schema: 2, name, bpm, swing, meterN, meterD, masterVol, key, mode, keyOct,
+  duration,            // 秒（工程长度）
+  tracks: [{
+    id, name, color, kind: 'mel' | 'drum', role,
+    engine, osc, cut, res, env, detune, nOsc,
+    vol, pan, reverb, delay, mute, solo,
+    notes: [{ id, start, dur, pitch, vel }]   // 秒 / 秒 / MIDI / 0..1
+  }],
+  sel
+}
+```
+
+- 旋律轨 `pitch` = 任意 MIDI（半音自由，不再有音阶行/升降号）。
+- 鼓轨 `pitch` = 鼓 MIDI（36 kick,38 snare,39 clap,42 hhc,46 hho,45 tom,37 rim,49 crash）；
+  播放时映射回现有 KIT 合成鼓。
+- BPM 只影响节拍标尺/吸附/AI 生成，**不改动已存在音符的秒位置**。
+- 工程长度 `duration`（秒）；新音符可自动延长；旧 `steps` 不再作为真源。
+- 旧工程迁移：`pat` 网格音符 + `prec` 精确音符 + `acc` 升降号 → MIDI 秒音符；
+  鼓行号→鼓 MIDI；迁移后删除 pat/prec/acc 依赖。
+
+## 2. 新运行时模块
+
+| 模块 | 作用 |
+| --- | --- |
+| `js/core/daw-state.js` | schema v2 构造/迁移/音符 CRUD/鼓 MIDI 映射/事件索引 |
+| `js/audio/engine.js` | 按秒调度：`Play.time`、事件表、lookahead、循环、seek/pause/stop、离线调度入口 |
+| `js/audio/render.js` | WAV 导出按秒离线渲染 notes |
+| `js/ui/seek.js` | 秒级运输条/播放头 UI（不再有 step/uiStep/q） |
+| `js/ui/daw.js` + `js/daw/*` | 新 DAW：编排轨列表 + 色半音钢琴卷帘 + 力度条 |
+| `js/io/eventimport.js` | EventIR → notes（识别结果导入；旧 grid 参数向后兼容但不再写 pat） |
+| `js/ai/grid-adapter.js` + `js/ai/compose.js` | AI 生成在临时网格完成，结束立即转 notes（不保留 pat） |
+| `js/io/midi.js` | MIDI 导入/导出读写 notes |
+| `js/io/project.js` | 存档/分享/撤销：schema v2 + 旧档迁移 |
+| `js/viz/data.js`、`js/viz/audio.js` | 可视化读 notes、离线音频按 notes 调度 |
+| `js/ui/toolbar.js`、`sidebar.js`、`piano.js` | 去掉 timeline/pat 依赖，改为 DAW 控制 |
+
+## 3. 新编辑模式（参考 DAW）
+
+- **编排（Arrangement）**：顶部分轨泳道（每轨一行，时间轴秒/小节双标尺）、音符条；
+  轨道头：颜色、名称、M/S、选中；点击轨道切换钢琴卷帘。
+- **钢琴卷帘（Piano Roll）**：选中轨道的色半音行（滚动音高）、时间网格、音符块；
+  - 拖音符改起点/音高；拖右缘改时值；双击空白加音；Delete 删除；
+  - Shift 点选/框选；Ctrl+C/V；Ctrl+A；方向键微调；
+  - 吸附：关 / 1/4 / 1/8 / 1/16 / 1/32（按 BPM 换算，默认关）；
+  - 力度条（Velocity Lane）：每音一根竖条，拖高度改力度；
+  - 量化、移调、删除等基础编辑；
+  - 缩放/适配、横向/纵向滚动、Ctrl 滚轮缩放、跟随播放头；
+  - 播放头按秒平滑推进；点秒标尺/空白定位。
+- **轨道管理**：新增旋律/鼓轨、删除、改名、颜色、M/S、音量/声像（侧栏），全部基于 notes。
+- **空态**：引导 AI 作曲 / 识别导入 / 添加轨道。
+
+## 4. 功能迁移
+
+- AI：`compose.js` 继续复用和声/节奏算法，但生成结束立即转 notes（不再保留 pat；后续可重写为事件生成）。
+- 识别：`importEventIR` 改为写 `t.notes`；识别面板结果/导入继续可用；精确时值/网格选项可简化为写入秒音符。
+- 可视化：`viz/data.js` 接收 schema v2 notes；`viz/audio.js` 用新离线调度器按 notes 渲染；分析器统计 notes。
+- 导出：WAV 按 duration/notes 离线渲染；MIDI 导入/导出按 notes；分享/存档/撤销保存 notes。
+- 播放：所有功能共用新时间引擎；`Play.time`（秒）替代 step；无声音问题用 RMS 测试锁死。
+
+## 5. 删除/隔离旧网格
+
+- `index.html` 移除网格时间线/工具 DOM；`main.js` 不再 import `timeline.js` 的渲染器；
+- `toolbar.js`、`sidebar.js`、`piano.js`、`seek.js` 移除对 timeline 的 import；
+- 旧文件 `js/ui/timeline.js` 已删除；运行时无任何模块 import 它。
+- 移除 `?view=grid`/旧版切换按钮；所有旧网格测试改为新 DAW 测试或删除。
+
+## 6. 分阶段验收
+
+1. **数据/引擎**：新建工程/AI/识别/旧档迁移→notes；实时播放有 RMS、暂停/恢复/seek/循环正常；
+2. **编辑器**：色半音钢琴卷帘 + 编排 + 力度条可编辑，撤销/复制粘贴/吸附/缩放/滚动/跟随正常；
+3. **功能迁移**：AI、识别导入、可视化、WAV/MIDI 导出、自动保存/分享全部在新模型下通过；
+4. **隔离旧网格**：`index.html` 与新模块无 `pat/prec/steps/timeline.js` 运行时依赖；
+5. **测试**：新 DAW e2e、播放 RMS、AI/识别/导出/可视化回归，性能（长曲无 per-cell DOM）。
+
+## 7. 完成状态（已落地）
+
+- **数据**：`schema: 2` + `notes` + `duration` 为唯一真源；旧 `pat/prec/acc/steps` 工程由 `normalizeDawProject` 一次性迁移。
+- **编辑**：`index.html` 已移除旧网格 DOM 与「切换旧版网格」；`js/ui/timeline.js` 已删除；
+  `js/ui/daw.js` + `js/daw/{model,render,interact}.js` 提供编排、色半音钢琴卷帘、力度条、
+  拖拽/改时值/双击加音/删除/框选/复制粘贴/撤销/吸附/缩放/跟随。
+- **功能**：
+  - 实时/离线播放按秒调度（`Play.time`，无 step/uiStep/q）；暂停/恢复/定位/循环/自然收尾/主音量/改 BPM 全部通过 RMS 测试。
+  - AI 作曲/单轨重写/续写/风格迁移结束即转 notes；识别面板识别结果导入 notes；MIDI/WAV 导出、MIDI 导入、分享链接、自动保存、撤销均已按 notes 走通。
+  - 可视化页接收 schema v2：`viz/data.js` 用 `normalizeDawProject`，`viz/audio.js` 按 notes 离线调度 + 进度，`viz/analyzer.js` 统计 notes。
+- **验收测试（2026-12-15）**：
+  - `test/audio-daw/daw-check.mjs`：18/18（默认 DAW、编排/钢琴卷帘渲染、拖音/时值/力度、撤销、创建/删除、复制粘贴、识别导入、AI、真实音频 RMS、时间显示、加轨）
+  - `test/audio-playback/playback-check.mjs`：20/20（首次/暂停恢复/停止/BPM/seek/快速重复/加轨/400 音符高密度/循环/自然收尾/连续 8 秒）
+  - `test/audio-transcribe/e2e.mjs`：26/26（Basic Pitch 识别→面板编辑→notes 导入→MIDI/保存→播放→MP3/量化）
+  - `test/audio-transcribe/regress-check.mjs`：9/9；`extra-check.mjs`：23/23；`formats-check.mjs`：6/6
+  - `test/audio-separate/pipeline-check.mjs`：12/12；`separate-check.mjs`：11/11
+  - 额外手工探针：旧网格工程迁移、分享链接往返、可视化页移交渲染（预渲染 22.4 秒 / 96 音符）、AI 在空工程上作曲、MIDI 导入、撤销恢复。
+- **说明**：旧网格测试改为新 DAW 断言；`?view=grid` 已移除；`css/timeline.css` 仍保留共享外壳样式（stageTop/topbar/hchip 等），不含运行时网格逻辑。

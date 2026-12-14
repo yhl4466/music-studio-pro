@@ -139,11 +139,11 @@
       <div class="rangeW" style="width:90px"><input type="range" id="swing" min="0" max="80" value="0"></div>
     </div>
     <div class="knobGrp">
-      <div class="knobTop"><span>曲长·小节</span><span class="v" id="barsV">4</span></div>
+      <div class="knobTop"><span>曲长·秒</span><span class="v" id="durV">24</span></div>
       <div style="display:flex;gap:4px;align-items:center">
-        <button class="hchip" id="barMinus" title="减少 1 小节">−</button>
-        <input class="numInp" id="barsN" type="number" min="1" max="128" value="4" style="width:42px">
-        <button class="hchip" id="barPlus" title="增加 1 小节">+</button>
+        <button class="hchip" id="durMinus" title="减少 4 秒">−</button>
+        <input class="numInp" id="durN" type="number" min="4" max="7200" step="1" value="24" style="width:58px">
+        <button class="hchip" id="durPlus" title="增加 4 秒">+</button>
       </div>
     </div>
     <div class="knobGrp">
@@ -220,9 +220,7 @@
   <main class="stage">
     <div class="stageTop">
       <div class="t1" id="keyInfo"></div>
-      <button class="btn sm viewKeep" id="viewToggle" title="切换新版时间轴 / 旧版网格编辑器（默认新版）">切换旧版网格</button>
-      <span class="vsep viewKeep" aria-hidden="true"></span>
-      <select class="miniSel" id="meterSel" style="width:auto" title="拍号（每小节几拍、以什么音符为一拍）：4/4、3/4、2/4、6/8、5/4、7/8、12/8。切换会按小节重排现有内容">
+      <select class="miniSel" id="meterSel" style="width:auto" title="拍号（用于节拍标尺/吸附；不改变音符秒位置）：4/4、3/4、2/4、6/8、5/4、7/8、12/8">
         <option value="4/4">4/4</option>
         <option value="3/4">3/4</option>
         <option value="2/4">2/4</option>
@@ -231,61 +229,10 @@
         <option value="7/8">7/8</option>
         <option value="12/8">12/8</option>
       </select>
-      <!-- 批 C 后补：工具行按功能分组（调性 / 绘制 / 复制 / 量化 / 细分 / 撤销 / 编辑 / 缩放），
-           组间用 .vsep 竖线（--hair-2）分隔；行内 gap 4px + 竖线两侧各 4px = 组间视觉 8px -->
       <span class="vsep" aria-hidden="true"></span>
-      <div class="zoomGrp toolGrp" title="绘制工具：画笔=点/拖画（从亮格拖=擦）；橡皮=点/拖擦；选区=拖一段用于 复制/区域量化。任意工具下按住 Shift 拖也可以直接框选">
-        <button id="toolPaint" class="on" title="画笔：点/拖画音符" aria-label="画笔工具"></button>
-        <button id="toolErase" title="橡皮：点/拖擦除" aria-label="橡皮工具"></button>
-        <button id="toolSel" title="选区/区域量化：按住左键拖出一个框（和文件管理器选文件一样），松开后即可复制 或 只量化这一段；或按住 Shift 拖动直接框选" aria-label="选区工具"></button>
-      </div>
-      <span class="vsep" aria-hidden="true"></span>
-      <div class="zoomGrp clipGrp" title="复制/粘贴：先框选一段并复制（Ctrl+C），把播放头移到目标轨的起点（或 Alt 点目标格定位）后粘贴（Ctrl+V）">
-        <button id="copyBtn" title="复制选区 (Ctrl+C)" aria-label="复制选区"></button>
-        <button id="pasteBtn" title="粘贴 (Ctrl+V)" aria-label="粘贴"></button>
-        <span class="zv" id="regionInfo" style="min-width:0;text-align:left"></span>
-      </div>
-      <span class="vsep" aria-hidden="true"></span>
-      <select class="miniSel" id="quantGrid" title="量化到的最小音符粒度（16 分=原样；有选区时只量化选区）" aria-label="量化网格">
-        <option value="1">1/16</option>
-        <option value="2" selected>1/8</option>
-        <option value="4">1/4</option>
-      </select>
-      <div class="rangeW" style="width:70px"><input type="range" id="quantStr" min="0" max="100" value="100" title="量化强度（%靠近网格；0=不动）"></div>
-      <button class="btn sm" id="quantBtn" title="把音符吸附到网格（有选区=只量化选区）">吸附</button>
-      <span class="qEst" id="quantEst"></span>
-      <span class="vsep" aria-hidden="true"></span>
-      <select class="miniSel" id="rhythmSel" style="width:auto" title="选区节奏细分：把选区里每拍的起音改成 N 等分精确时值（2/3/4/5/6 连音），或还原成普通网格" aria-label="连音数">
-        <option value="2">2 连音</option>
-        <option value="3" selected>3 连音</option>
-        <option value="4">4 连音</option>
-        <option value="5">5 连音</option>
-        <option value="6">6 连音</option>
-        <option value="0">还原为网格</option>
-      </select>
-      <button class="btn sm" id="rhythmBtn" title="先在旋律/鼓组轨上框选整数拍（选区工具 或 Shift+拖），再点这里应用细分">应用细分</button>
-      <span class="vsep" aria-hidden="true"></span>
-      <!-- 撤销/重做改纯图标按钮（28px 方形，与画笔/橡皮/选区/复制/粘贴同一套）；
-           文字进 title，label 用 aria-label 保住读屏 -->
       <button class="btn sm icoBtn" id="undoBtn" disabled title="撤销 Ctrl+Z" aria-label="撤销"><span class="ico ico-undo" aria-hidden="true"></span></button>
       <button class="btn sm icoBtn" id="redoBtn" disabled title="重做 Ctrl+Shift+Z" aria-label="重做"><span class="ico ico-redo" aria-hidden="true"></span></button>
-      <span class="vsep" aria-hidden="true"></span>
-      <!-- 批 C 第三部分：低频的 4 个编辑动作从常驻收进「编辑 ▾」菜单（id / 事件绑定一律不变，
-           结构上只是换了父节点；菜单项的 .mi 类让它们与主菜单同一套观感与交错动效） -->
-      <div class="menuWrap" id="editWrap">
-        <button class="btn sm" id="editBtn" title="更多编辑操作（人性化力度 / 随机音色 / 清空选中轨 / 跟随）" aria-haspopup="true" aria-expanded="false">编辑 <span class="ico ico-caret" aria-hidden="true"></span></button>
-        <div class="menu menuBelow" id="editMenu" role="menu" aria-label="更多编辑操作">
-          <button class="mi" id="humanBtn" title="给所有音符加入轻微力度变化">人性化力度</button>
-          <button class="mi" id="randPatchBtn" title="随机化选中音轨的音色">随机音色</button>
-          <button class="mi" id="clearSelBtn" title="清空选中音轨的图案 (Delete)">清空选中轨</button>
-          <div class="divider" style="margin:4px 0"></div>
-          <button class="mi" id="followBtn" title="播放时自动滚动时间线跟随播放头"><span class="ico ico-follow" aria-hidden="true"></span>跟随</button>
-        </div>
-      </div>
-      <span class="vsep" aria-hidden="true"></span>
-      <div class="zoomGrp" title="时间线视图缩放（只改变显示大小，不改曲长/音符）">
-        <button id="zoomOut" title="缩小"></button><span class="zv" id="zoomV">100%</span><button id="zoomIn" title="放大"></button><button id="zoomFit" class="fit" title="适配窗口宽度（长曲缩放下限 50%，横向滚动查看）"></button>
-      </div>
+      <span class="dawTag" title="工程数据以秒级音符为唯一真源，不再使用网格">时间轴 DAW</span>
     </div>
     <div class="seekBar" id="seekBar">
       <!-- 批 C 第三部分：位置并入进度行 —— 位置(#posMain) + 时长(#seekLbl) 同处一行，全案只此一处报位置/时长 -->
@@ -296,35 +243,37 @@
       </div>
       <span class="seekLbl" id="seekLbl">0:00 / 0:00</span>
     </div>
-    <div class="timeline" id="timeline">
-      <div class="tlInner" id="tlInner">
-        <div class="ruler" id="ruler"></div>
-        <div id="trackList"></div>
-      </div>
-      <div class="emptyTip hidden" id="emptyTip">
-        <div class="big"></div>
-        <b>还没有任何音轨</b>
-        <div class="hint">点上方「<span class="ico ico-sparkle" aria-hidden="true"></span>AI 作曲」一键生成一首完整编曲<br>或手动点击 <b style="color:var(--acc)"><span class="ico ico-menu" aria-hidden="true"></span>菜单</b> 添加音轨 · 也可 <b style="color:var(--acc)">导入工程</b></div>
-        <button class="btn acc" id="demoBtn" style="pointer-events:auto">加载示例工程</button>
-      </div>
-    </div>
-    <div class="dawPane" id="dawPane" hidden>
+    <div class="dawPane" id="dawPane">
       <div class="dawBar">
-        <span class="dawTitle">时间轴</span>
-        <label class="dawChk" title="开启后起点/时长会吸附到 1/16 音符；关闭可任意放置（自由节奏）"><input type="checkbox" id="dawSnap"> 吸附 1/16</label>
+        <div class="dawTabs" role="tablist" aria-label="DAW 视图">
+          <button class="dawTab on" id="dawViewArrange" role="tab" aria-selected="true" title="编排视图：所有轨道的音符条">编曲</button>
+          <button class="dawTab" id="dawViewPiano" role="tab" aria-selected="false" title="钢琴卷帘：选中轨道的半音网格 + 力度条">钢琴卷帘</button>
+        </div>
         <span class="dawSep"></span>
-        <button class="btn sm" id="dawZoomOut" title="缩小时间轴">−</button>
+        <label class="dawChk" title="当前轨道">轨道 <select class="miniSel" id="dawTrackSel" style="width:auto;max-width:150px"></select></label>
+        <button class="btn sm" id="dawAddMel" title="添加一条旋律轨（空轨）">+旋律轨</button>
+        <button class="btn sm" id="dawAddDrum" title="添加一条鼓轨（空轨）">+鼓轨</button>
+        <button class="btn sm" id="dawDelTrack" title="删除当前轨道">删轨</button>
+        <span class="dawSep"></span>
+        <label class="dawChk" title="吸附：关=任意时间/时长；其余按 BPM 换算到 1/4、1/8、1/16、1/32 音符">吸附
+          <select class="miniSel" id="dawSnap" style="width:auto" title="音符吸附粒度；默认关（自由节奏）">
+            <option value="off">关</option><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25">1/16</option><option value="0.125">1/32</option>
+          </select></label>
+        <button class="btn sm" id="dawQuant" title="把选中音符（没有选中则当前轨全部音符）的起点吸附到当前吸附粒度；吸附为关时按 1/16">量化</button>
+        <button class="btn sm" id="dawTransDown" title="选中音符（没有则当前轨全部）降 1 个半音">−半音</button>
+        <button class="btn sm" id="dawTransUp" title="选中音符（没有则当前轨全部）升 1 个半音">+半音</button>
+        <span class="dawSep"></span>
+        <button class="btn sm" id="dawZoomOut" title="缩小时间轴（Ctrl+滚轮也可以）">−</button>
         <span class="dawZoomPct" id="dawZoomPct">100%</span>
-        <button class="btn sm" id="dawZoomIn" title="放大时间轴">+</button>
+        <button class="btn sm" id="dawZoomIn" title="放大时间轴（Ctrl+滚轮也可以）">+</button>
         <button class="btn sm" id="dawZoomFit" title="适配整首长度">适配</button>
-        <span class="dawSep"></span>
-        <label class="dawChk" title="播放时自动跟随播放头"><input type="checkbox" id="dawFollow" checked> 跟随</label>
+        <label class="dawChk" title="播放时自动横向跟随播放头"><input type="checkbox" id="dawFollow" checked> 跟随</label>
         <span class="dawInfo" id="dawInfo"></span>
-        <span class="dawHint" id="dawHint">拖音符移动 · 拖右缘改时值 · 双击空白加音 · Delete 删除 · Shift 多选</span>
+        <span class="dawHint" id="dawHint">拖音符改起点/音高 · 拖右缘改时值 · 双击空白加音 · Delete 删除 · Shift 多选 · Ctrl+C/V</span>
       </div>
       <div class="dawStage" id="dawStage">
         <div class="dawScroll" id="dawScroll"><div class="dawSpacer" id="dawSpacer"></div></div>
-        <canvas class="dawCanvas" id="dawCanvas" aria-label="时间轴音符编辑器"></canvas>
+        <canvas class="dawCanvas" id="dawCanvas" aria-label="DAW 时间轴/钢琴卷帘"></canvas>
         <div class="dawEmpty" id="dawEmpty" hidden><b>还没有任何音轨</b><span>点「AI 作曲」生成，或用「菜单」添加音轨 / 识别导入</span></div>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { proj, newTrack, allocPat, patRows, ensurePatSizes, selTrack, SPB, aiMet
 import { $, clamp, lerp, pick, makeRng, toast, UI, hooks } from '../core/util.js';
 import { KEY_NAMES } from '../core/theory.js';
 import { rebuildEvents } from '../audio/engine.js';
+import { toGrid, toDaw } from './grid-adapter.js';
 import { AI, AI_STYLES, SEC_NAME, planFullForm } from './styles.js';
 import { fillDrums, fillBass, aiHumanizeVel } from './rhythm.js';
 import { planChords, fillArp, fillHarmony } from './harmony.js';
@@ -97,12 +98,14 @@ export function deRepeatPass(tracks,rng){
   return fixed;
 }
 
-export function aiComposeAll(){
+export function aiComposeAll(opts){
+  const keepGrid=!!(opts&&opts.keepGrid);
   if(!aiMeterOK()){toast('AI 自动编曲目前仅支持 4/4（当前 '+meterLabel()+'）：请手动编辑，或把拍号切回 4/4','err');return}
   hooks.undo?.beginEdit?.();
+  if(!keepGrid) toGrid(proj);
   const rng=makeRng(AI.seed);
   const style=AI_STYLES[AI.style];
-  if(!style){hooks.undo?.commitEdit?.();toast('未知风格','err');return}
+  if(!style){if(!keepGrid) toDaw(proj); hooks.undo?.commitEdit?.();toast('未知风格','err');return}
   const E=AI.energy,B=AI.bright,C=AI.complex;
   const Bbars=Math.max(1,Math.round(proj.steps/SPB()));
   const secs=planFullForm(Bbars,E,C).secs;
@@ -133,20 +136,24 @@ export function aiComposeAll(){
   deRepeatPass(proj.tracks,rng); // 分层生成第三层收尾：消除相邻 4 小节的完全重复
   aiHumanizeVel(proj.tracks,rng,.13); // AI 输出自带人性化力度
   proj.sel=0;
-  hooks.ui?.structural?.(true);
-  hooks.ui?.buildKeyBar?.();
-  hooks.inspector?.render?.();
-  const cnt={};
-  secs.forEach(s=>cnt[s]=(cnt[s]||0)+1);
-  const desc=Bbars+' 小节 · '+Object.keys(cnt).map(k=>SEC_NAME[k]+(cnt[k]||0)).join(' · ');
-  hooks.undo?.commitEdit?.();
-  toast('🎼 '+style.name+' 完成：'+proj.key+(proj.mode==='minor'?' 小调':' 大调')+' · '+proj.bpm+' BPM · '+desc,'ok');
+  if(!keepGrid){
+    toDaw(proj);
+    hooks.ui?.structural?.(true);
+    hooks.ui?.buildKeyBar?.();
+    hooks.inspector?.render?.();
+    const cnt={};
+    secs.forEach(s=>cnt[s]=(cnt[s]||0)+1);
+    const desc=Bbars+' 小节 · '+Object.keys(cnt).map(k=>SEC_NAME[k]+(cnt[k]||0)).join(' · ');
+    hooks.undo?.commitEdit?.();
+    toast('🎼 '+style.name+' 完成：'+proj.key+(proj.mode==='minor'?' 小调':' 大调')+' · '+proj.bpm+' BPM · '+desc,'ok');
+  }
 }
 export function aiRegenTrack(role){
   if(!aiMeterOK()){toast('AI 重写目前仅支持 4/4（当前 '+meterLabel()+'）：请手动编辑或切回 4/4','err');return}
   const ti=proj.sel,t=proj.tracks[ti];
   if(!t)return toast('未选中音轨');
   hooks.undo?.beginEdit?.();
+  toGrid(proj);
   const rng=makeRng(AI.seed);
   const style=AI_STYLES[AI.style]||AI_STYLES.lofi;
   const E=AI.energy,B=AI.bright,C=AI.complex;
@@ -166,6 +173,7 @@ export function aiRegenTrack(role){
   }
   deRepeatPass([t],rng); // 去程式化重复（单轨重写同样适用）
   aiHumanizeVel([t],rng,.13);
+  toDaw(proj);
   hooks.ui?.paintAll?.();rebuildEvents();hooks.ui?.markDirtyUI?.();
   hooks.undo?.commitEdit?.();
   toast('✨ 已用 AI 重写「'+t.name+'」','ok');
@@ -181,17 +189,19 @@ export function aiExtendTrack(){
   const style=AI_STYLES[AI.style]||AI_STYLES.lofi;
   const addMode=!($('#extAdd')&&$('#extAdd').checked===false);
   const addBars=clamp(parseInt((($('#extLen')||{}).value)||'4',10)||4,1,8);
+  const savedDur=proj.duration;
+  hooks.undo?.beginEdit?.();
+  toGrid(proj);
   const S=proj.steps;
   const end=addMode?Math.min(MAX_BARS*16,S+addBars*16):S;
-  if(addMode&&end===S)return toast('已达 '+MAX_BARS+' 小节上限','err');
+  if(addMode&&end===S){toDaw(proj); proj.duration=savedDur; hooks.undo?.commitEdit?.(); return toast('已达 '+MAX_BARS+' 小节上限','err');}
   const E=AI.energy,C=AI.complex;
   const secs=planFullForm(Math.ceil(end/16),E,C).secs;
   const rng=makeRng((AI.seed||7)^0x5f5);
   const chords=planChords(rng,secs,style,E,clamp(C+.15,0,1.3));
   const hasSong=proj.tracks.filter(x=>['drum','bass','pad','chord','arp'].indexOf(x.role)>=0).length>=2;
   const isMel=(t.kind==='mel');
-  if(isMel){const ons=extractMelodicOnsets(t);if(ons.length<2)return toast('旋律轨请先画几个音符（或和弦），再续写','err');}
-  hooks.undo?.beginEdit?.();
+  if(isMel){const ons=extractMelodicOnsets(t);if(ons.length<2){toDaw(proj); proj.duration=savedDur; hooks.undo?.commitEdit?.(); return toast('旋律轨请先画几个音符（或和弦），再续写','err');}}
   if(addMode){proj.steps=end;ensurePatSizes();}
   if(!hasSong){
     // —— 纯灵感：自动配成完整编曲（曲式化），再把用户手绘内容按角色覆盖回原区间 ——
@@ -200,12 +210,13 @@ export function aiExtendTrack(){
     const srcSteps=S;
     AI.autoKey=false;AI.autoMode=false;
     try{
-      aiComposeAll(); // 按当前风格完整配器（含引子/发展/高潮/尾声）
+      aiComposeAll({keepGrid:true}); // 按当前风格完整配器（含引子/发展/高潮/尾声）
     }finally{AI.autoKey=prevAutoKey;AI.autoMode=prevAutoMode;}
     preserveSketchOnto(srcTracks,srcSteps);
+    const bars=Math.round(proj.steps/SPB());
+    toDaw(proj);
     hooks.undo?.commitEdit?.();hooks.ui?.structural?.(true);rebuildEvents();
-    if(UI.barsN){const bb=Math.max(1,Math.round(proj.steps/SPB()));UI.barsN.value=bb;if(UI.barsV)UI.barsV.textContent=bb}
-    toast('🎶 已把灵感续成完整编曲（'+(proj.steps/SPB())+' 小节 · 按曲式与风格配器），保留你的动机','ok');
+    toast('🎶 已把灵感续成完整编曲（'+bars+' 小节 · 按曲式与风格配器），保留你的动机','ok');
     return;
   }
   // —— 已有完整编曲：按“每种音轨各自的逻辑”补写新小节/空白小节 ——
@@ -222,8 +233,8 @@ export function aiExtendTrack(){
       touched++;
     });
   });
+  toDaw(proj);
   hooks.undo?.commitEdit?.();hooks.ui?.structural?.(true);rebuildEvents();
-  if(UI.barsN){const bb=Math.max(1,Math.round(proj.steps/SPB()));UI.barsN.value=bb;if(UI.barsV)UI.barsV.textContent=bb}
   toast('🎶 AI 续写完成：已按曲式把 '+(addMode?'新小节':'空白小节')+' 的鼓组/贝斯/和声/琶音/旋律逐轨补出（'+(addMode?'+'+(B-S/16)+' 小节':'共补 '+touched+' 轨段')+'）','ok');
 }
 /* “风格迁移”：把当前主旋律保留，按目标风格重新配器/和声化 */
@@ -235,13 +246,14 @@ export function aiStyleTransfer(styleKey){
     ?selTrack()
     :(proj.tracks.find(x=>x.kind==='mel'&&x.role==='lead')||proj.tracks.find(x=>x.kind==='mel'));
   if(!srcTrack)return toast('需要先有一条旋律（手画或先 AI 生成）再迁移','err');
-  const src=srcTrack.pat.map(col=>col.slice());
   hooks.undo?.beginEdit?.();
+  toGrid(proj);
+  const src=srcTrack.pat.map(col=>col.slice());
   const prevAutoKey=AI.autoKey,prevAutoMode=AI.autoMode;
   AI.autoKey=false;AI.autoMode=false; // 保留调性与调式，只换“配器与和声”
   try{
     AI.style=styleKey;
-    aiComposeAll();
+    aiComposeAll({keepGrid:true});
   }finally{
     AI.autoKey=prevAutoKey;AI.autoMode=prevAutoMode;
   }
@@ -252,6 +264,7 @@ export function aiStyleTransfer(styleKey){
     for(let s=0;s<proj.steps;s++)for(let r=0;r<rows;r++)lead.pat[s][r]=(src[s]&&src[s][r])?src[s][r]:0;
   }
   styleTransferInfo={found:!!lead,hasSrc:!!src,first:(lead&&lead.pat[0][0])||null,roles:proj.tracks.map(t=>t.role).join(',')};
+  toDaw(proj);
   hooks.undo?.commitEdit?.();
   hooks.ui?.structural?.(true);rebuildEvents();hooks.inspector?.render?.();
   toast('🎨 已按「'+style.name+'」重新编曲，主旋律 DNA 保留','ok');

@@ -1,6 +1,7 @@
 /* [project.js] source: Pro.html 2300-2349, 4723-4808（撤销栈 / 序列化 / 存档 / 导入导出 / 快照） */
-import { proj, setProj, newTrack, uid, ensurePatSizes, pruneTrackPrec, meterN, meterD, SPB, MAX_BARS } from '../core/state.js';
-import { PREC_U_PER_STEP, ROLES, ENGINE_DEF, setAcc, pruneAcc } from '../core/theory.js';
+import { proj, setProj } from '../core/state.js';
+import { normalizeDawProject, ensureProjectDuration, DAW_SCHEMA } from '../core/daw-state.js';
+import { meterN, meterD } from '../core/state.js';
 import { toast, downloadBlob, hooks, clamp } from '../core/util.js';
 import { LS_KEY, libMeta, archiveRead, archivePush, archiveRemove, archiveClear } from '../core/storage.js';
 import { Play, stopPlay, rebuildEvents } from '../audio/engine.js';
@@ -156,8 +157,8 @@ export function autosaveNow(opts){
   /* 归档：与最新一份不同、且满足时间/变化阈值时才新增一份 */
   let arch={added:false,reason:'skip'};
   try{
-    const meta={name:proj.name||'',meter:'',tracks:(proj.tracks||[]).length,bpm:proj.bpm,steps:proj.steps};
-    try{ meta.meter=libMeta({tracks:proj.tracks,steps:proj.steps,spb:proj.spb,meterN:meterN(),meterD:meterD(),bpm:proj.bpm,key:proj.key,mode:proj.mode}) }catch(e){}
+    const meta={name:proj.name||'',meter:'',tracks:(proj.tracks||[]).length,bpm:proj.bpm,duration:proj.duration};
+    try{ meta.meter=libMeta({schema:2,tracks:proj.tracks,duration:proj.duration,meterN:meterN(),meterD:meterD(),bpm:proj.bpm,key:proj.key,mode:proj.mode,notes:(proj.tracks||[]).reduce((a,t)=>a+(t.notes?t.notes.length:0),0)}) }catch(e){}
     arch=archivePush(json,meta,{force:!!(opts&&opts.forceArchive),keep:!!(opts&&opts.keep)});
     if(arch.added)_lastArchiveTs=_lastSaveTs;
   }catch(e){ arch={added:false,reason:'error'} }
@@ -234,116 +235,28 @@ export function quickLoad(){
   }
   else{pendingPre=null;toast('没有找到存档','err');}
 }
-/* ---------- 序列化 ---------- */
+/* ---------- 序列化（schema v2：notes 是唯一真源） ---------- */
 export function serializeProject(){
-  // 双保险：导出/存档/分享链接/撤销快照之前再清一次孤儿升降号键（rebuildEvents 里已收口，这里几乎零成本）
-  try{proj.tracks.forEach(t=>pruneAcc(t,proj.steps))}catch(e){}
+  ensureProjectDuration(proj, 0);
   return JSON.stringify({
-    ver:7,name:proj.name,bpm:proj.bpm,swing:proj.swing,steps:proj.steps,spb:proj.spb||16,
-    meterN:meterN(),meterD:meterD(),masterVol:proj.masterVol,
-    key:proj.key,mode:proj.mode,keyOct:proj.keyOct,tracks:proj.tracks.map(t=>({
-      id:t.id,kind:t.kind,role:t.role,name:t.name,color:t.color,engine:t.engine,osc:t.osc,cut:t.cut,res:t.res,
-      env:t.env,detune:t.detune,nOsc:t.nOsc,vol:t.vol,pan:t.pan,reverb:t.reverb,delay:t.delay,
-      mute:t.mute,solo:t.solo,shift:t.shift,collapsed:t.collapsed,rows:t.rows||0,keyOct:t.keyOct||0,pat:t.pat,prec:t.prec||[],
-      ...((t.acc&&Object.keys(t.acc).length)?{acc:t.acc}:{}) // 升降号（稀疏）：真有标记才写这个字段，没标记的轨与旧档形态完全一致
-    }))
+    schema: DAW_SCHEMA, name: proj.name, bpm: proj.bpm, swing: proj.swing,
+    meterN: meterN(), meterD: meterD(), masterVol: proj.masterVol,
+    key: proj.key, mode: proj.mode, keyOct: proj.keyOct, duration: proj.duration,
+    tracks: (proj.tracks || []).map(t => ({
+      id: t.id, kind: t.kind, role: t.role, name: t.name, color: t.color, engine: t.engine,
+      osc: t.osc, cut: t.cut, res: t.res, env: t.env, detune: t.detune, nOsc: t.nOsc,
+      vol: t.vol, pan: t.pan, reverb: t.reverb, delay: t.delay, mute: t.mute, solo: t.solo,
+      notes: (t.notes || []).map(n => ({ id: n.id, start: n.start, dur: n.dur, pitch: n.pitch, vel: n.vel })),
+    })),
+    sel: proj.sel,
   });
 }
-/* =========================================================================
-   载入加固：把"来自不可信载荷"的字段全部夹到安全范围
-   -------------------------------------------------------------------------
-   为什么需要：applyProjectData 的输入来自分享链接/工程文件，属**不可信数据**，
-   而它此前只对 masterVol 的类型、meterN/D、steps 做了检查，其它字段是逐字复制。
-   审计实测确认了三条可被单条链接触发的故障：
-     ① bpm=1e400（JSON 解析成 Infinity）→ barSeconds()→0 → stepDurNow()→0
-        → 音乐调度器 `while(Play.nom<ahead){Play.nom+=0; fireStep(...)}` 永不收敛
-        （循环体内无 await、无上限，loopOn 默认开）→ 按一次播放即整页冻结。
-        同理 NaN 会让比较恒为 false，行为同样不可预期。
-     ② rows 无上限（steps/bpm/cut/vol… 都夹过，唯独漏了它）→
-        `Array.from({length:S},()=>new Array(rows))` 按"步数 × rows"分配：
-        载荷给 rows:100000000 即内存爆炸。合法值只由 timeline.js 的 octRowsOf 写入（15/22/29）。
-     ③ masterVol=Infinity → 建音频图时 `out.gain.value=Infinity`，
-        Web Audio 的 float 参数拒绝非有限值并抛 TypeError，
-        异常穿出无 try/catch 的 ensureAudio() → 播放再也起不来（本次会话内无法恢复）。
-        而且 setMasterVol 里的 clamp(0,1.4) 在建图**之前**是空操作（那时 A/actx 还是 null），
-        也不回写 proj.masterVol，所以真正的收口只能在这里。
-   ========================================================================= */
-const BPM_MIN=20, BPM_MAX=400;        // 与 UI 的取值范围保持一致的量级
-const MAX_TRACKS=64;                  // 正常工程 4~8 轨；64 已远超实际
-const MAX_TRACK_ROWS=64;              // octRowsOf 产出 15/22/29，64 是宽松上限
-const MAX_MASTER_VOL=1.4;             // 与 setMasterVol 的上限一致
-const MAX_NOSC=32;                    // 单声部振荡器数上限（UI 上限是 8）
-
+/* 载入任何来源的工程：统一由 daw-state 迁移/消毒成 schema v2（旧 pat/prec 网格自动转 notes） */
 export function applyProjectData(data){
-  if(!data||typeof data!=='object')throw new Error('工程数据为空或格式不对');
-  // ver<6 的旧档：prec 的 u 单位是 1/3 步（1 步=3u），现在 1 步=PREC_U_PER_STEP u → 整体 ×(PREC_U_PER_STEP/3)
-  // ver<7 的旧档：没有 acc 字段（= 全自然音）→ 下面按“无标记”读入；ver≥7 才有稀疏 acc
-  const legacy=((+data.ver||1)<6)||data.spb===12;
-  const kU=legacy?(PREC_U_PER_STEP/3):1;   // 3u→60u 即 ×20
-  setProj(data);
-  /* 先夹 bpm / meterN / meterD —— 因为它们参与 SPB()/barSeconds()，
-     而下面的 steps 上限、ensurePatSizes 的分配量都依赖它们。顺序不能挪。 */
-  const bpm=Number(proj.bpm);
-  proj.bpm=(isFinite(bpm)&&bpm>=BPM_MIN&&bpm<=BPM_MAX)?bpm:120;
-  if(typeof proj.masterVol!=='number'||!isFinite(proj.masterVol))proj.masterVol=1;
-  else proj.masterVol=clamp(proj.masterVol,0,MAX_MASTER_VOL);
-  proj.spb=16; // 全局拍切分已取消：统一按“每拍 4 格”的十六分网格，spb 仅为惰性字段
-  if(!proj.meterN||proj.meterN<1||proj.meterN>16)proj.meterN=4;
-  if(!proj.meterD||[1,2,4,8,16].indexOf(proj.meterD)<0)proj.meterD=4;
-  // 超长档（旧版不存在，可能是手改 JSON / 异常分享链接）截断到曲长上限，避免渲染爆炸
-  const lim=MAX_BARS*Math.max(1,SPB());
-  if(proj.steps>lim)proj.steps=lim;
-  const rawTracks=Array.isArray(data.tracks)?data.tracks:[];
-  proj.tracks=rawTracks.slice(0,MAX_TRACKS).map(d=>{
-    const role=ROLES[d.role]?d.role:'custom';
-    const t=newTrack(d.kind||'mel',role,{name:d.name,color:d.color,engine:d.engine,shift:d.shift});
-    if(t.kind==='mel'&&!ENGINE_DEF[t.engine])t.engine='pluck';
-    t.osc=d.osc;t.cut=d.cut;t.res=d.res;t.env=d.env;t.detune=d.detune;t.nOsc=d.nOsc;
-    t.vol=(d.vol!=null&&isFinite(d.vol))?clamp(d.vol,0,MAX_MASTER_VOL):.85;
-    t.pan=isFinite(d.pan)?clamp(d.pan,-1,1):0;
-    t.reverb=(isFinite(d.reverb)?clamp(d.reverb,0,1):0);
-    t.delay=(isFinite(d.delay)?clamp(d.delay,0,1):0);
-    t.mute=!!d.mute;t.solo=!!d.solo;t.collapsed=!!d.collapsed;
-    t.cut=isFinite(d.cut)?clamp(d.cut,60,18000):undefined;
-    t.res=isFinite(d.res)?clamp(d.res,0,24):undefined;
-    t.nOsc=isFinite(d.nOsc)?Math.round(clamp(d.nOsc,1,MAX_NOSC)):undefined;
-    t.detune=isFinite(d.detune)?clamp(d.detune,-1200,1200):undefined;
-    /* env 可能是 null / 非对象（手工编辑或第三方生成的工程），
-       而侧栏 renderTrackTab 会直接读 t.env.a —— 那种情况下会抛
-       "Cannot read properties of null (reading 'a')" 让检查器整块空白。
-       viz/data.js 的 normalizePayload 早已做同样防护（`d.env&&typeof d.env==='object'?d.env:{}`），
-       这里补齐，保持两边标准一致。 */
-    if(!t.env||typeof t.env!=='object')t.env={};
-    if(t.kind==='mel'&&(!t.osc||!ENGINE_DEF[t.engine])){
-      const dd=ENGINE_DEF[t.engine];t.osc=dd.osc;t.cut=dd.cut;t.res=dd.res;
-      t.env=Object.assign({},dd.env);t.detune=dd.detune;t.nOsc=dd.nOsc;
-    }
-    t.pat=Array.isArray(d.pat)?d.pat.map(col=>Array.isArray(col)?col.slice():[]):[];
-    /* rows：合法值只由 octRowsOf 产出（15/22/29）。此前无上限，
-       载荷给个大数就会按"步数 × rows"分配二维数组 → 内存爆炸。 */
-    t.rows=(isFinite(d.rows)&&d.rows>=7)?Math.round(Math.min(d.rows,MAX_TRACK_ROWS)):0;
-    t.keyOct=(d.keyOct&&d.keyOct>=1)?clamp(Math.round(d.keyOct),1,8):0;
-    // 旧档的 prec 时值刻度 ×kU（durU 缺省：旧档 4u=1/3 拍、新档 PREC_U_PER_STEP=1 步）
-    t.prec=Array.isArray(d.prec)?d.prec.slice(0,4096).map(p=>({
-      row:p.row,
-      u:Math.round((+p.u||0)*kU),
-      durU:Math.round((+p.durU||(legacy?4:PREC_U_PER_STEP))*kU),
-      vel:isFinite(p.vel)?clamp(+p.vel,0,1):.8
-    })):[];
-    t.id=d.id||uid();
-    // 升降号（acc）：稀疏读入并顺手消毒——只收 ±1，0/垃圾值直接丢弃；旧档没有 d.acc = 全自然音
-    t.acc={};
-    if(d.acc&&typeof d.acc==='object'){
-      for(const k in d.acc){
-        const col=d.acc[k];if(!col||typeof col!=='object')continue;
-        for(const rr in col){const v=col[rr];if(v===1||v===-1)setAcc(t,Math.round(+k),Math.round(+rr),v)}
-      }
-    }
-    return t;
-  });
-  if(proj.sel==null)proj.sel=proj.tracks.length?0:-1;
-  ensurePatSizes();
-  proj.tracks.forEach(pruneTrackPrec);
+  const p = normalizeDawProject(data);
+  setProj(p);
+  if (!Array.isArray(p.tracks)) p.tracks = [];
+  return p;
 }
 export function saveProjectFile(){
   const blob=new Blob([serializeProject()],{type:'application/json'});
@@ -359,7 +272,7 @@ export function onFileImport(e){
   beginEdit();
   const rd=new FileReader();
   rd.onload=()=>{
-    try{const d=JSON.parse(rd.result);if(!d.tracks||!d.steps)throw new Error('bad');
+    try{const d=JSON.parse(rd.result);if(!d||!Array.isArray(d.tracks)||!(d.schema>=2||Array.isArray(d.notes)||d.steps))throw new Error('bad');
       applyProjectData(d);afterLoad();commitEdit();toast('已导入工程「'+d.name+'」','ok');
     }catch(err){pendingPre=null;toast('导入失败：文件格式不正确','err')}
   };

@@ -4,15 +4,13 @@ import { proj, setProj, demoProject } from './core/state.js';
 import { bindTheme } from './ui/theme.js';
 import { vizLoop } from './ui/viz.js';
 import { renderPiano } from './ui/piano.js';
-import { visLoop } from './ui/seek.js';
-import { bindTopControls, bindExtras, syncAllUI, buildKeyBar, syncBpmUI, afterProjectLoad, showHelp } from './ui/toolbar.js';
+import { bindTopControls, bindExtras, syncAllUI, syncBpmUI, buildKeyBar, afterProjectLoad, showHelp } from './ui/toolbar.js';
 import { setTab, renderInspector } from './ui/sidebar.js';
-import { structural, paintAll, relabelRows } from './ui/timeline.js';
 import { beginEdit, commitEdit, refreshUndoUI, markDirtyUI, loadAutosave, installAutosaveGuards, autosaveNow, flushAutosave } from './io/project.js';
 import { loadShareFromHash } from './io/share.js';
 import { bindVizLink } from './ui/vizlink.js';
 import { bindSponsor } from './ui/sponsor.js';
-import { initDaw } from './ui/daw.js';
+import { initDaw, refreshDaw } from './ui/daw.js';
 
 /* 顶层错误上报（原 index.html 顶层） */
 window.addEventListener('error',e=>showErr(e.message||'未知错误'));
@@ -20,7 +18,7 @@ window.addEventListener('unhandledrejection',e=>{const r=e.reason;showErr('Promi
 
 /* hooks 注入：反向依赖槽（hooks.seek / hooks.toolbar 由对应 ui 模块顶层自注册） */
 hooks.inspector={render:renderInspector,selectTab:setTab};        // timeline → sidebar
-hooks.ui={structural,paintAll,buildKeyBar,syncBpmUI,markDirtyUI}; // ai / io/midi → timeline
+hooks.ui={structural:()=>refreshDaw(),paintAll:()=>refreshDaw(),buildKeyBar,syncBpmUI,markDirtyUI}; // ai / io/midi → DAW
 hooks.undo={beginEdit,commitEdit};                               // ai → io/project
 hooks.afterLoad=afterProjectLoad;                                // io/project → ui（实现在 ui/toolbar.js）
 /* 自动保存：关页/切后台强制落盘 + 20s 兜底比对（覆盖"某条编辑路径忘了 markDirtyUI"的情况） */
@@ -75,23 +73,22 @@ async function boot(){
   bindVizLink();
   bindSponsor();      // 未配置 <meta name="afdian-url"> 时自动不插入任何 DOM
   renderPiano();
-  initDaw();          // 新版时间轴（默认）：注册 hooks.view/绑定交互；旧网格 DOM 切回时再建
+  initDaw();          // 新版 DAW：注册 hooks.view/绑定交互
   const demo=(location.hash==='#demo'); // #demo：跳过存档/分享链接，强制载入示例工程
   let had=false,shared=false;
-  if(demo){setProj(demoProject());proj.steps=32;had=true}
+  if(demo){setProj(demoProject());had=true}
   else{
     try{shared=await loadShareFromHash()}catch(e){}
     if(shared){had=true}
     else had=loadAutosave();
-    if(!had){setProj(demoProject());proj.steps=32}
+    if(!had){setProj(demoProject())}
   }
   syncAllUI();
+  buildKeyBar();
   /* 让“正在载入工程…”先绘出一帧，再做可能几秒的同步建 DOM（100+ 小节存档尤其明显） */
   await new Promise(r=>requestAnimationFrame(()=>r()));
-  structural(true);
-  relabelRows(); // 行名刷新：原版漏调用 relabelRows，首次 boot 后左侧音名可能残留旧调式
+  refreshDaw();
   renderInspector();
-  visLoop();
   vizLoop();
   refreshUndoUI();
   bindNumberTicks();          // 批 C 第四部分：位置/时间/BPM/状态 的数字 tick（值变了才播）

@@ -18,10 +18,11 @@ function check(name, ok, detail) {
   if (!ok) process.exitCode = 1;
 }
 
-const b = await launch({ width: 1500, height: 980, extraArgs: ['--autoplay-policy=no-user-gesture-required'] });
+const b = await launch({ width: 1500, height: 980, extraArgs: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 try {
-  const p = await b.newPage(BASE + '/index.html?view=grid#demo');
-  await p.waitFor("!!document.querySelector('#trackList .tgroup')", { timeout: 25000 });
+  const p = await b.newPage(BASE + '/index.html#demo');
+  await p.waitFor("!!window.__bootOk && !!document.getElementById('dawCanvas')", { timeout: 30000 });
+  await sleep(500);
 
   /* 1. 打开面板 */
   const opened = await p.eval('(()=>{document.querySelector("#menuBtn").click();var mi=document.querySelector("[data-act=transcribe]");if(!mi)return "no-menu";mi.click();return !!document.querySelector(".atp-card")})()');
@@ -92,12 +93,11 @@ try {
   await p.eval('document.querySelector("#atpImport").click()');
   await p.waitFor("!document.querySelector('.atp-scrim')", { timeout: 10000 });
   await sleep(600);
-  const imp = await p.eval('(async()=>{var s=await import("/js/core/state.js");var proj=s.proj;var t=proj.tracks[proj.tracks.length-1];var byU={};for(var i=0;i<(t.prec||[]).length;i++){var p=t.prec[i];(byU[p.u]=byU[p.u]||[]).push(p.row)}var poly=0;for(var k in byU)if(byU[k].length>=2)poly++;return {tracks:proj.tracks.length,name:t.name,prec:(t.prec||[]).length,pat:t.pat.reduce(function(a,c){return a+c.filter(function(v){return v>0}).length},0),polyU:poly,rows:t.rows,keyOct:t.keyOct,dom:document.querySelectorAll("#trackList .tgroup").length,steps:proj.steps}})()');
+  const imp = await p.eval('(async()=>{var s=await import("/js/core/state.js");var proj=s.proj;var t=proj.tracks[proj.tracks.length-1];var byT={};for(var i=0;i<(t.notes||[]).length;i++){var n=t.notes[i];var k=Math.round(n.start*100);(byT[k]=byT[k]||[]).push(n.pitch)}var poly=0;for(var k in byT)if(byT[k].length>=2)poly++;return {tracks:proj.tracks.length,name:t.name,notes:(t.notes||[]).length,hasPat:Array.isArray(t.pat),hasPrec:Array.isArray(t.prec),polyU:poly,dom:document.querySelectorAll("#dawTrackSel option").length}})()');
   check('导入后多出音轨', imp.tracks === beforeTracks + 1, JSON.stringify({ beforeTracks, after: imp.tracks }));
-  check('精确时值写入 prec', imp.prec > 0, 'prec=' + imp.prec + ' pat=' + imp.pat);
+  check('识别结果写入时间音符（秒 / MIDI）', imp.notes > 0 && !imp.hasPat && !imp.hasPrec, JSON.stringify(imp));
   check('复音被保留（同一时刻多个音高）', imp.polyU >= 1, 'polyU=' + imp.polyU);
-  check('音域已按识别结果规划', imp.rows >= 15 && imp.keyOct >= 1, JSON.stringify({ rows: imp.rows, keyOct: imp.keyOct }));
-  check('时间线 DOM 同步', imp.dom === imp.tracks, 'dom=' + imp.dom);
+  check('DAW 轨道列表同步', imp.dom === imp.tracks, 'options=' + imp.dom + ' tracks=' + imp.tracks);
   writeFileSync(join(OUT, '11-imported.png'), await p.screenshot());
 
   /* 9. 撤销 / 重做 */
@@ -107,8 +107,8 @@ try {
   await sleep(300);
 
   /* 10. 保存 + MIDI 往返 */
-  const save = await p.eval('(async()=>{var P=await import("/js/io/project.js");var json=P.serializeProject();var d=JSON.parse(json);var t=d.tracks[d.tracks.length-1];return {bytes:json.length,name:t.name,prec:(t.prec||[]).length,hasPrec:(t.prec||[]).length>0}})()');
-  check('工程序列化包含识别音轨与精确时值', save.hasPrec, JSON.stringify(save));
+  const save = await p.eval('(async()=>{var P=await import("/js/io/project.js");var json=P.serializeProject();var d=JSON.parse(json);var t=d.tracks[d.tracks.length-1];return {bytes:json.length,name:t.name,schema:d.schema,notes:(t.notes||[]).length,hasPat:d.tracks.some(function(x){return Array.isArray(x.pat)}),hasSteps:!!d.steps}})()');
+  check('工程序列化为 schema v2 时间音符（无 pat/steps）', save.schema === 2 && save.notes > 0 && !save.hasPat && !save.hasSteps, JSON.stringify(save));
   const midi = await p.eval('(async()=>{var s=await import("/js/core/state.js");var M=await import("/js/io/midi.js");var E=await import("/js/audio/engine.js");E.rebuildEvents();var stepT=120;var t=s.proj.tracks[s.proj.tracks.length-1];var evs=M.notesOfTrack(t,99,stepT);var data=[];var last=0;evs.sort(function(a,b){return a[0]-b[0]});for(var k=0;k<evs.length;k++){var ev=evs[k];var dt=Math.max(0,ev[0]-last);last=ev[0];M.pushVLQ(data,dt);data.push((ev[2]===90?0x90:0x80),ev[1],ev[3])}data.push(0,0xff,0x2f,0);var bytes=M.buildMidi([data]);var parsed=M.parseMidi(bytes);var runs=M.noteRuns(parsed.events);return {evs:evs.length,runs:runs.length,pitches:runs.map(function(r){return r.note})}})()');
   /* 同音高且时值重叠的音在标准 MIDI 里会被 on/off 配对合并，runs 可能略少于 evs/2 */
   check('识别音轨可导出为 MIDI 并重新解析', midi.runs > 0 && midi.runs >= Math.floor(midi.evs / 2 * 0.9), JSON.stringify({ evs: midi.evs, runs: midi.runs }));
@@ -117,10 +117,10 @@ try {
 
   /* 11. 播放 */
   /* 无头环境里音频时钟启动有延迟（偶尔要 1–3 秒），这里轮询而不是固定等待 */
-  const legacy = await p.eval('(async()=>{var E=await import("/js/audio/engine.js");var A=await import("/js/core/state.js");E.togglePlay();var t0=Date.now();while(Date.now()-t0<12000&&E.Play.step===0){if(A.actx&&A.actx.state!=="running"){try{E.stopPlay();E.togglePlay()}catch(e){}}await new Promise(r=>setTimeout(r,200))}var st={playing:E.Play.playing,step:E.Play.step,ctx:A.actx?A.actx.state:"none"};E.stopPlay();return st})()');
-  check('导入后工程可播放', legacy.playing === true && legacy.step > 0, JSON.stringify(legacy));
+  const legacy = await p.eval('(async()=>{var E=await import("/js/audio/engine.js");var A=await import("/js/core/state.js");E.stopPlay();E.seekToTime(0);E.togglePlay();var t0=Date.now();while(Date.now()-t0<12000&&E.Play.time<=0.05){if(A.actx&&A.actx.state!=="running"){try{E.stopPlay();E.togglePlay()}catch(e){}}await new Promise(r=>setTimeout(r,200))}var st={playing:E.Play.playing,time:+E.Play.time.toFixed(2),ctx:A.actx?A.actx.state:"none"};E.stopPlay();return st})()');
+  check('导入后工程可播放（时间引擎）', legacy.playing === true && legacy.time > 0.05, JSON.stringify(legacy));
 
-  /* 12. 网格模式导入 + 第二种格式（MP3） */
+  /* 12. 量化模式导入 + 第二种格式（MP3） */
   await p.eval('(()=>{document.querySelector("#menuBtn").click();document.querySelector("[data-act=transcribe]").click()})()');
   await p.waitFor("!!document.querySelector('.atp-card')", { timeout: 5000 });
   const doc2 = await p.send('DOM.getDocument', { depth: 1 });
@@ -136,13 +136,13 @@ try {
   check('MP3 识别成功完成（无超时）', /识别完成/.test(await p.eval('document.querySelector("#atpStatus").textContent')), await p.eval('document.querySelector("#atpStatus").textContent'));
   check('MP3 识别出音符', /\d+ \/ \d+ 个音/.test(statMp3), statMp3);
   const tracksBeforeGrid = await p.eval('(async()=>(await import("/js/core/state.js")).proj.tracks.length)()');
-  await p.eval('(()=>{var el=document.querySelector("#atpMode");el.value="grid";el.dispatchEvent(new Event("change",{bubbles:true}))})()');
+  await p.eval('(()=>{var el=document.querySelector("#atpMode");el.value="quantized";el.dispatchEvent(new Event("change",{bubbles:true}))})()');
   await p.eval('document.querySelector("#atpImport").click()');
   await p.waitFor("!document.querySelector('.atp-scrim')", { timeout: 10000 });
   await sleep(500);
-  const grid = await p.eval('(async()=>{var s=await import("/js/core/state.js");var t=s.proj.tracks[s.proj.tracks.length-1];return {tracks:s.proj.tracks.length,pat:t.pat.reduce(function(a,c){return a+c.filter(function(v){return v>0}).length},0),prec:(t.prec||[]).length}})()');
-  check('网格模式导入写入 pat', grid.tracks === tracksBeforeGrid + 1 && grid.pat > 0, JSON.stringify(grid));
-  writeFileSync(join(OUT, '12-grid-import.png'), await p.screenshot());
+  const grid = await p.eval('(async()=>{var s=await import("/js/core/state.js");var t=s.proj.tracks[s.proj.tracks.length-1];return {tracks:s.proj.tracks.length,notes:(t.notes||[]).length,hasPat:!!t.pat,hasPrec:!!t.prec}})()');
+  check('量化模式导入仍写入时间音符（无网格）', grid.tracks === tracksBeforeGrid + 1 && grid.notes > 0 && !grid.hasPat && !grid.hasPrec, JSON.stringify(grid));
+  writeFileSync(join(OUT, '12-quantized-import.png'), await p.screenshot());
 } finally {
   await b.close();
 }

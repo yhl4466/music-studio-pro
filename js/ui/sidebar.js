@@ -1,17 +1,16 @@
 /* [sidebar.js] source: Pro.html 3397-3419, 3429-3612, 4366-4369, 4386-4457, 4624-4703
    （侧栏切换 / AI 面板 / 轨道·混音面板 / 作品库；toolbar 侧函数经 hooks.toolbar 回调） */
-import { proj, uiTab, setUiTab, selTrack, SPB, uid, patRows, allocPat, rowMidi, ensurePatSizes } from '../core/state.js';
-import { ROLES, ENGINE_NAMES, ENGINE_DEF, ROLE_VOL, KIT, KEY_NAMES, SCALES, SCALE_NAMES, MEL_ROWS, noteNameOf, keyBaseMidi, trackRows } from '../core/theory.js';
+import { proj, uiTab, setUiTab, selTrack, meterN, meterD, actx, A } from '../core/state.js';
+import { ROLES, ENGINE_NAMES, ENGINE_DEF, ROLE_VOL, KIT, KEY_NAMES, SCALES, SCALE_NAMES, noteNameOf, keyBaseMidi } from '../core/theory.js';
 import { $, $$, el, clamp, ri, rf, chance, pick, toast, icon, UI, hooks } from '../core/util.js';
-import { KIT_COLORS } from '../audio/drum.js';
+import { KIT_COLORS, drumVoice } from '../audio/drum.js';
 import { auditionTrack } from '../audio/synth.js';
-import { applyTrackVolBus } from '../audio/master.js';
+import { applyTrackVolBus, ensureAudio } from '../audio/master.js';
 import { Play, stopPlay, rebuildEvents } from '../audio/engine.js';
 import { AI, AI_STYLES, aiSeedLocked, setAiSeedLocked } from '../ai/styles.js';
 import { aiComposeAll, aiRegenTrack, aiExtendTrack, aiStyleTransfer } from '../ai/compose.js';
 import { LIB_KEY, libRead, libWrite, libMeta, archiveRead, archiveStats, archiveClear, relTime, clockText, ARCHIVE_MAX } from '../core/storage.js';
 import { serializeProject, applyProjectData, loadAutosave, undoH, setPendingPre, beginEdit, commitEdit, afterLoad, refreshUndoUI, saveStatus, restoreArchive, deleteArchive, onSaveState } from '../io/project.js';
-import { structural, paintAll, previewDrum, changeShift, setTrackWidth, setTrackAnchor, convertRegionRhythm } from './timeline.js';
 
 /* 图标名映射（FEAT-V6/T5 批 2 第二步）：风格数据的 icon 字段仍是 emoji（ai/styles.js 未授权），
    故按 key 映射到线性图标名；角色图标已由 theory.js 的 ROLES[].icon 直接给名字，这里不再重复维护。 */
@@ -29,6 +28,8 @@ export function randomizePatch(t){
   t.color=noteColorPick();
 }
 export function noteColorPick(){const arr=['#ff7ac8','#22ffd6','#7c6cff','#3aa0ff','#ffc46b','#9fe870','#ff6b81','#5ee0ff'];return pick(arr)}
+function refreshDawUI(){ try{ hooks.ui?.structural?.(true) }catch(e){} }
+function previewDrum(i){ try{ if(!ensureAudio()) return; const k=KIT[i]||KIT[0]; drumVoice(actx, A.master, actx.currentTime+0.02, k.id, 0.9, {vol:0.85,pan:0,rev:0,dly:0,bus:'preview'}); }catch(e){} }
 /* =========================================================================
    批 C 第三部分：低频块折叠（默认收起，状态记在 localStorage.mpSidebarCollapsed）
    做法：把已经建好的 .insBox 就地改造 —— 第一个 .h2 换成可点的 <button class="h2 foldH">，
@@ -134,55 +135,50 @@ export function sliderRowPct(parent,label,val,onIn){ // 0..1
   return sliderRow(parent,label,0,100,1,Math.round(val*100),x=>onIn(x/100),x=>Math.round(x)+'%');
 }
 export function renderTrackTab(){
-  const box=UI.sideBody;box.innerHTML='';
+  const box=UI.sideBody; box.innerHTML='';
   const t=selTrack();
   if(!proj.tracks.length){box.innerHTML='<div class="modeNote">还没有音轨。点击 <b>'+icon('menu')+' 菜单</b> 添加，或到 <b>'+icon('sparkle')+' AI 作曲</b> 一键成曲。</div>';return}
   if(!t){box.innerHTML='<div class="modeNote">点击时间线上的任意一条音轨进行编辑。</div>';return}
   const b=el('div','');
   const ins=el('div','insBox');
-  // 头部
   const hd=el('div','insHead');
   const R=ROLES[t.role]||ROLES.custom;
   const dot=el('button','',{style:'width:22px;height:22px;border-radius:8px;border:1px solid #fff3;cursor:pointer;flex:none;background:'+t.color});dot.title='随机颜色';
-  dot.addEventListener('click',()=>{t.color=noteColorPick();dot.style.background=t.color;structural(true)});
+  dot.addEventListener('click',()=>{t.color=noteColorPick();dot.style.background=t.color;refreshDawUI()});
   hd.appendChild(dot);
   const nm=document.createElement('input');nm.className='tname';nm.style.flex='1';nm.value=t.name;
-  nm.addEventListener('change',()=>{t.name=nm.value||t.name;structural(true)});
+  nm.addEventListener('change',()=>{t.name=nm.value||t.name;refreshDawUI()});
   hd.appendChild(nm);
   const kind=el('span','roleTag',icon(t.kind==='drum'?ROLES.drum.icon:R.icon)+' '+(t.kind==='drum'?'鼓组':R.name));kind.style.color=t.color;kind.style.borderColor=t.color+'55';
   hd.appendChild(kind);
   const del=el('button','btn sm danger',icon('close'));del.title='删除此轨';del.addEventListener('click',()=>hooks.toolbar?.delTrack?.(proj.sel));
   hd.appendChild(del);
   ins.appendChild(hd);
-  // 混音
   const M=el('button','hchip'+(t.mute?' on':''),'M静音');M.style.height='26px';
-  M.addEventListener('click',()=>{t.mute=!t.mute;M.classList.toggle('on',t.mute);structural(false)});
+  M.addEventListener('click',()=>{t.mute=!t.mute;M.classList.toggle('on',t.mute);refreshDawUI()});
   const So=el('button','hchip solo'+(t.solo?' solo on':''),'S独奏');So.style.height='26px';
-  So.addEventListener('click',()=>{t.solo=!t.solo;So.classList.toggle('on',t.solo);structural(false)});
+  So.addEventListener('click',()=>{t.solo=!t.solo;So.classList.toggle('on',t.solo);refreshDawUI()});
   const ms=el('div','');ms.style.display='flex';ms.style.gap='6px';ms.style.margin='8px 0';
-  ms.appendChild(M);ms.appendChild(So);ins.appendChild(ms);
-
+  ms.appendChild(M);ms.appendChild(So);
+  ms.appendChild(el('span','small',(t.notes?t.notes.length:0)+' 个音符'));
+  ins.appendChild(ms);
   sliderRowPct(ins,'音量',t.vol,v=>{t.vol=v;applyTrackVolBus(t)});
   sliderRow(ins,'声像',-100,100,1,Math.round((t.pan||0)*100),x=>t.pan=x/100,x=>{const p=x;return p===0?'C':(p<0?'L'+(-p):'R'+p)});
   sliderRowPct(ins,'混响发送',t.reverb||0,v=>{t.reverb=v});
   sliderRowPct(ins,'延迟发送',t.delay||0,v=>{t.delay=v});
-
   if(t.kind==='mel'){
     const dv=el('div','divider');ins.appendChild(dv);
-    const engRow=el('div','field');
-    engRow.appendChild(el('label','','合成器'));
+    const engRow=el('div','field');engRow.appendChild(el('label','','合成器'));
     const eng=el('select','sel');
     for(const k in ENGINE_NAMES){const o=el('option','',ENGINE_NAMES[k]);o.value=k;if(k===t.engine)o.selected=true;eng.appendChild(o)}
     eng.addEventListener('change',()=>{applyEngineDefaults(t,eng.value);renderTrackTab()});
     engRow.appendChild(eng);ins.appendChild(engRow);
-    const oscRow=el('div','field');
-    oscRow.appendChild(el('label','','波形'));
+    const oscRow=el('div','field');oscRow.appendChild(el('label','','波形'));
     const osc=el('select','sel');
     ['sine','triangle','sawtooth','square'].forEach(w=>{const o=el('option','',{sine:'正弦 sine',triangle:'三角 tri',sawtooth:'锯齿 saw',square:'方波 sqr'}[w]);o.value=w;if(w===t.osc)o.selected=true;osc.appendChild(o)});
     osc.addEventListener('change',()=>{t.osc=osc.value});
     oscRow.appendChild(osc);ins.appendChild(oscRow);
-    const dRow=el('div','dblRow');
-    const d1=el('div',''),d2=el('div','');
+    const dRow=el('div','dblRow');const d1=el('div',''),d2=el('div','');
     sliderRow(d1,'泛音数',1,4,1,t.nOsc||1,x=>t.nOsc=Math.round(x));
     sliderRow(d2,'失谐 ct',0,40,1,t.detune||0,x=>t.detune=Math.round(x));
     dRow.appendChild(d1);dRow.appendChild(d2);ins.appendChild(dRow);
@@ -196,38 +192,10 @@ export function renderTrackTab(){
     sliderRowPct(r1,'延音',t.env.s||0,x=>t.env.s=x);
     sliderRow(r2,'释音 ms',20,1500,1,Math.round((t.env.r||.2)*1000),x=>t.env.r=x/1000);
     rRow.appendChild(r1);rRow.appendChild(r2);ins.appendChild(rRow);
-    // 音区
-    const sf=el('div','field');
-    sf.appendChild(el('label','','音区'));
-    const sfd=el('div','seedRow');sfd.style.flex='1';
-    const dm=el('button','btn sm','−12');const octv=el('span','',{style:'flex:1;text-align:center;font:600 12px var(--mono);color:var(--acc)'});
-    const refresh=()=>{octv.textContent=(t.shift>=0?'+':'')+t.shift+' 半音'};
-    refresh();
-    const dp=el('button','btn sm','+12');
-    dm.addEventListener('click',()=>{t.shift=clamp((t.shift||0)-12,-48,48);refresh();structural(true)});
-    dp.addEventListener('click',()=>{t.shift=clamp((t.shift||0)+12,-48,48);refresh();structural(true)});
-    sfd.appendChild(dm);sfd.appendChild(octv);sfd.appendChild(dp);
-    sf.appendChild(sfd);ins.appendChild(sf);
-    // 独立音域：宽度（可写多宽）与基音八度（该轨锚定在哪一组八度）
-    const wf=el('div','field');
-    wf.appendChild(el('label','','音域宽'));
-    const wsel=el('select','sel');
-    [[2,'2 八度（默认）'],[3,'3 八度'],[4,'4 八度']].forEach(o=>{const op=el('option','',o[1]);op.value=o[0];wsel.appendChild(op)});
-    wsel.value=String(Math.round((trackRows(t)-1)/7));
-    wsel.addEventListener('change',()=>setTrackWidth(+wsel.value));
-    wf.appendChild(wsel);ins.appendChild(wf);
-    const af=el('div','field');
-    af.appendChild(el('label','','基音八度'));
-    const asel=el('select','sel');
-    for(let o=1;o<=7;o++){const op=el('option','',noteNameOf(keyBaseMidi(proj.key,o)));op.value=o;asel.appendChild(op)}
-    asel.value=String(t.keyOct||proj.keyOct);
-    asel.addEventListener('change',()=>setTrackAnchor(+asel.value));
-    af.appendChild(asel);ins.appendChild(af);
-    ins.appendChild(el('div','small','「音域宽」=这一轨能写多少八度（3/4 八度 = 更多行，音高标签每行都有）；「基音八度」=第 0 行主音所在八度，各轨可各自错开，互不影响。'));
     const btns=el('div','rowBtns');
     const test=el('button','btn',icon('play')+' 试听音色');
-    test.addEventListener('click',()=>{const m=rowMidi(t,Math.floor(trackRows(t)/2));auditionTrack(t,m,.95)});
-    const rnd=el('button','btn',icon('dice')+' 随机音色');rnd.addEventListener('click',()=>{beginEdit();randomizePatch(t);structural(true);renderTrackTab();commitEdit()});
+    test.addEventListener('click',()=>{const m=(t.notes&&t.notes.length)?t.notes[0].pitch:60;auditionTrack(t,m,.95)});
+    const rnd=el('button','btn',icon('dice')+' 随机音色');rnd.addEventListener('click',()=>{beginEdit();randomizePatch(t);refreshDawUI();renderTrackTab();commitEdit()});
     btns.appendChild(test);btns.appendChild(rnd);ins.appendChild(btns);
   }else{
     const dv=el('div','divider');ins.appendChild(dv);
@@ -236,64 +204,36 @@ export function renderTrackTab(){
     KIT.forEach((k,i)=>{
       const kr=el('div','kitRow');
       const sw=el('div','sw');sw.style.background=KIT_COLORS[i];
-      kr.appendChild(sw);
-      kr.appendChild(el('span','',k.name));
-      const pb=el('button','btn sm',icon('play'));
-      pb.addEventListener('click',()=>previewDrum(i));
-      kr.appendChild(pb);
-      kl.appendChild(kr);
+      kr.appendChild(sw);kr.appendChild(el('span','',k.name));
+      const pb=el('button','btn sm',icon('play'));pb.addEventListener('click',()=>previewDrum(i));
+      kr.appendChild(pb);kl.appendChild(kr);
     });
     ins.appendChild(kl);
   }
   b.appendChild(ins);
-  // 选区节奏细分（旋律轨 + 鼓组轨）：把选中拍的音符/鼓点改成 N 个等长精确时值
-  {
-    const tr=el('div','insBox');
-    tr.appendChild(el('div','h2',icon('quaver')+' 节奏细分'));
-    const copy=t.kind==='drum'
-      ?'把某拍的鼓点改成 N 连音：先用 '+icon('marquee')+' 选区（或按住 Shift 拖）框选<b>整数拍</b>（如 1 拍=4 格），再到顶部选好连音数并点「'+icon('quaver')+' 应用细分」。<br>・ 每行<b>恰好 N 个鼓点</b> → 改成 N 个等长音（各 1/N 拍）；<br>・ 「还原为网格」可把该拍变回普通格子；<br>・ 其它行/其它拍不受影响。'
-      :'把选区内“每拍的起音”改成 N 个等长精确时值（N=2/3/4/5/6），其它轨道不受影响：先用 '+icon('marquee')+' 选区（或按住 Shift 拖）框选<b>整数拍</b>（起点对齐拍的步 0/4/8/12…，如 1 拍=4 格），再到顶部选好连音数并点「'+icon('quaver')+' 应用细分」。<br>・ 每拍正好 N 个起音 → 改为 N 个等长音（各 1/N 拍）；<br>・ 某拍只有 1 个完整长音 → 变为同音 N 等分；<br>・ 选「还原为网格」→ 精确音符落回最近的格子；<br>・ 转换后显示绿色细条标记（按格内实际时值比例）。';
-    tr.appendChild(el('div','small',copy));
-    const trb=el('button','bigBtn ghost',icon('quaver')+' 对选区应用细分（按顶部选择）');
-    trb.addEventListener('click',()=>{const s=document.getElementById('rhythmSel');convertRegionRhythm(s?parseInt(s.value,10):3)});
-    tr.appendChild(trb);
-    b.appendChild(makeFoldable(tr,'rhythm','节奏细分'));
-  }
-  // AI 重写
   const ai=el('div','insBox');
   ai.appendChild(el('div','h2',icon('sparkle')+' AI 重写此轨'));
-  const fr=el('div','field');
-  fr.appendChild(el('label','','重写为'));
+  const fr=el('div','field');fr.appendChild(el('label','','重写为'));
   const roleSel=el('select','sel');
   const opts= t.kind==='drum'?[{v:'drum',n:'鼓组节奏'}] :
     [{v:'lead',n:'主旋律'},{v:'arp',n:'琶音'},{v:'pad',n:'和弦垫'},{v:'chord',n:'柱式和弦'},{v:'bass',n:'贝斯'}];
   opts.forEach(o=>{const op=el('option','',o.n);op.value=o.v;if(o.v===t.role)op.selected=true;roleSel.appendChild(op)});
-  fr.appendChild(roleSel);
-  ai.appendChild(fr);
+  fr.appendChild(roleSel);ai.appendChild(fr);
   const ab=el('button','bigBtn ghost',icon('sparkle')+' 用 AI 重写（不碰其它音轨）');
-  ab.addEventListener('click',()=>{aiRegenTrack(roleSel.value)});
-  ai.appendChild(ab);
+  ab.addEventListener('click',()=>{aiRegenTrack(roleSel.value)});ai.appendChild(ab);
   b.appendChild(makeFoldable(ai,'aiRewrite','AI 重写此轨'));
-  // AI 延伸（仅旋律轨）：画出灵感后按动机 DNA 续写
   if(t.kind==='mel'){
     const ex=el('div','insBox');
     ex.appendChild(el('div','h2',icon('music')+' AI 续写（保留动机 DNA）'));
-    ex.appendChild(el('div','small','先随意画几个音符/和弦 → 系统分析音程·节奏·轮廓，接着把动机续写下去。'));
-    const fr2=el('div','field');
-    fr2.appendChild(el('label','','续写长度'));
-    const lenSel=el('select','sel');
-    lenSel.id='extLen';
+    ex.appendChild(el('div','small','先放几个音符/和弦，AI 按动机续写；续写长度按小节计。'));
+    const fr2=el('div','field');fr2.appendChild(el('label','','续写长度'));
+    const lenSel=el('select','sel');lenSel.id='extLen';
     [1,2,4,8].forEach(n=>{const o=el('option','','+'+(n===1?'1 小节':n+' 小节'));o.value=n;if(n===4)o.selected=true;lenSel.appendChild(o)});
-    fr2.appendChild(lenSel);
-    ex.appendChild(fr2);
+    fr2.appendChild(lenSel);ex.appendChild(fr2);
     const ck=el('label','',{style:'display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--mut)'});
-    const chk=document.createElement('input');chk.type='checkbox';chk.checked=true;chk.id='extAdd';
-    ck.appendChild(chk);
-    ck.appendChild(el('span','','添加小节（勾选=扩展曲长后续写；不勾=填满当前剩余空白小节，不扩长）'));
-    ex.appendChild(ck);
-    const eb=el('button','bigBtn ghost',icon('sparkle')+' 续写并扩展');
-    eb.addEventListener('click',()=>aiExtendTrack());
-    ex.appendChild(eb);
+    const chk=document.createElement('input');chk.type='checkbox';chk.checked=true;chk.id='extAdd';ck.appendChild(chk);
+    ck.appendChild(el('span','','添加小节（勾选=扩展曲长后续写；不勾=填满当前剩余空白）'));ex.appendChild(ck);
+    const eb=el('button','bigBtn ghost',icon('sparkle')+' 续写并扩展');eb.addEventListener('click',()=>aiExtendTrack());ex.appendChild(eb);
     b.appendChild(makeFoldable(ex,'aiExtend','AI 续写'));
   }
   box.appendChild(b);

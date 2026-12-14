@@ -190,7 +190,7 @@ function buildDom(){
         '<div class="atp-secHead"><span>' + icon('folder') + ' 导入工程</span><span class="atp-dim" id="atpImpInfo"></span></div>' +
         '<div class="atp-params">' +
           '<label>音色角色 <select id="atpRole">' + roleOpts + '</select></label>' +
-          '<label>时间 <select id="atpMode"><option value="exact" selected>保留原始时间（精确时值 · 支持复音）</option><option value="quantized">吸附到网格（保留精确时值/复音）</option><option value="grid">写入网格格子（简化 · 可格子编辑）</option></select></label>' +
+          '<label>时间 <select id="atpMode"><option value="exact" selected>保留原始时间（精确时值 · 支持复音）</option><option value="quantized">吸附到节奏网格（保留复音 · 时间仍为秒音符）</option></select></label>' +
           '<label>网格 <select id="atpGrid">' + gridOpts + '</select></label>' +
           '<label>量化强度 <input type="range" id="atpStrength" min="0" max="100" step="5" value="100"><span class="v" id="atpStrengthV">100%</span></label>' +
           '<label class="atp-check"><input type="checkbox" id="atpApplyBpm" checked> 应用 BPM</label>' +
@@ -1231,9 +1231,8 @@ function updateResultUI(){
   } catch (e) {}
   let info = '';
   if (pv){
-    info = '将导入 ' + shown + ' 个音 · 约 ' + pv.bars + ' 小节' + (pv.steps > proj.steps ? ('（工程扩展到 ' + pv.bars + ' 小节）') : '');
+    info = '将导入 ' + shown + ' 个音 · 约 ' + pv.bars + ' 小节' + ((pv.maxEnd || 0) > (+proj.duration || 0) + 0.01 ? ('（曲长扩展到 ' + pv.bars + ' 小节）') : '');
     if (pv.truncated) info += ' · ⚠ 超出曲长上限，尾部会被截断';
-    if (mode === 'grid') info += gridFitsPat(S.quantize.grid) ? ' · 网格模式会合并同音高重叠音' : ' · 该网格含三连/附点，将改用精确时值写入';
     if (targetMode() === 'replace' && pv.targetName) info += ' · ⚠ 将替换「' + pv.targetName + '」的 ' + pv.willReplace + ' 个音符';
     if (targetMode() === 'merge' && pv.targetName) info += ' · 合并进「' + pv.targetName + '」（保留其 ' + pv.existingNotes + ' 个音）';
   }
@@ -1253,7 +1252,7 @@ function doImport(){
   try{
     const r = importEventIR(ir, {
       bpm, applyBpm: !!S.els.atpApplyBpm.checked,
-      representation: mode === 'grid' ? 'grid' : 'exact',
+      representation: 'exact',
       grid, role: S.els.atpRole.value, name,
       targetMode: tm, targetIndex: targetIndex()
     });
@@ -1261,8 +1260,7 @@ function doImport(){
     let msg = tm === 'replace' ? ('已替换音轨' + targetName + '：' + r.placed + ' 个音')
       : tm === 'merge' ? ('已合并进' + targetName + '：+' + r.placed + ' 个音' + (r.outOfRange ? '，' + r.outOfRange + ' 个越界跳过' : ''))
       : ('已追加 ' + r.tracks.length + ' 条音轨 / ' + r.placed + ' 个音');
-    if (r.precNotes) msg += '（' + r.precNotes + ' 精确时值）';
-    if (r.gridNotes) msg += '（' + r.gridNotes + ' 网格）';
+    if (r.precNotes) msg += '（' + r.precNotes + ' 个时间音符）';
     msg += r.truncated ? ' · ⚠ 尾部截断' : ' · Ctrl+Z 可撤销';
     toast(msg, 'ok', 'check');
     try { if (S.audio) stopAudio(); if (S.notePlay) stopNotePlay(); } catch (e) {}

@@ -221,72 +221,43 @@ function inferKey(hist,noteCount,proj){
  * 鼓轨行号是 KIT 音色索引、没有音高，故只计入密度与鼓点计数，不进音高直方图。
  */
 function analyzeMidi(proj){
-  const hist=new Array(12).fill(0);
-  const out={pitchHistogram:hist,key:null,barDensity:new Float32Array(1),
-             noteCount:0,drumHits:0,bars:1,stepsPerBar:16,meterN:4,mode:'major'};
-  if(!proj||!Array.isArray(proj.tracks))return out;
-
-  const mode=SCALES[proj.mode]?proj.mode:'major';
-  const keyName=(typeof proj.key==='string'&&NOTE_SEMI[proj.key]!=null)?proj.key:'C';
-  const keyOct=Number.isFinite(+proj.keyOct)?Math.round(+proj.keyOct):4;
-  const meterN=clamp(Math.round(Number(proj.meterN)||4),1,16);
-  const meterD=Number(proj.meterD)||4;
-  /* 每小节步数：与 core/state.js SPB() 一致的算法（每拍 4 格十六分网格，分母不为 4 时换算） */
-  let stepsPerBeat=4*4/meterD;
-  if(!Number.isInteger(stepsPerBeat)||stepsPerBeat<1)stepsPerBeat=4;
-  const stepsPerBar=Math.max(1,meterN*stepsPerBeat);
-  const steps=Math.max(1,Math.round(Number(proj.steps)||stepsPerBar));
-  const bars=Math.max(1,Math.ceil(steps/stepsPerBar));
-  const density=new Float32Array(bars);
-  const kb=keyBaseMidi(keyName,keyOct);
-
-  let noteCount=0,drumHits=0;
-  const rowSemi=new Int16Array(MEL_ROWS_MAX);     // 逐轨复用的"行 → 相对半音"缓存，避免内层循环重复查表
-
-  for(const t of proj.tracks){
-    if(!t)continue;
-    const isDrum=(t.kind==='drum');
-    const rows=Math.min(MEL_ROWS_MAX,trackRows(t));  // 行数与显示逻辑一致（鼓轨 = KIT.length），只夹上限防越界
-    const shift=Number(t.shift)||0;
-    for(let r=0;r<rows;r++)rowSemi[r]=shift+(isDrum?0:degSemi(mode,r));
-    /* 升降号：主应用的 t.acc = {[step]:{[row]:-1|0|1}}（稀疏表），rowSemi 只提供“自然音级基准”，
-       实际音高要按 (step,row) 现查一次偏移再加。缺字段/缺键/非 ±1 一律按 0；鼓组轨不参与音高。 */
-    const accMap=t.acc||null;
-    const pat=Array.isArray(t.pat)?t.pat:[];
-    const lim=Math.min(pat.length,steps);
-    for(let s=0;s<lim;s++){
-      const col=pat[s];
-      if(!col)continue;
-      const nr=Math.min(rows,col.length);
-      for(let r=0;r<nr;r++){
-        if(!(col[r]>0))continue;
-        const bar=clamp(Math.floor(s/stepsPerBar),0,bars-1);
-        if(isDrum){ density[bar]+=1; drumHits++ }
-        else{ const av=(accMap&&accMap[s]&&accMap[s][r])||0;const m=kb+rowSemi[r]+((av===1||av===-1)?av:0); hist[((m%12)+12)%12]++; density[bar]+=1; noteCount++ }
+  const hist = new Array(12).fill(0);
+  const out = { pitchHistogram: hist, key: null, barDensity: new Float32Array(1), noteCount: 0, drumHits: 0, bars: 1, stepsPerBar: 16, meterN: 4, mode: 'major' };
+  if (!proj || !Array.isArray(proj.tracks)) return out;
+  const mode = SCALES[proj.mode] ? proj.mode : 'major';
+  const meterN = clamp(Math.round(Number(proj.meterN) || 4), 1, 16);
+  const meterD = Number(proj.meterD) || 4;
+  const bpm = Math.max(20, Number(proj.bpm) || 120);
+  const barSec = Math.max(0.05, meterN * (4 / meterD) * (60 / bpm));
+  const duration = Math.max(barSec, Number(proj.duration) || 0);
+  const bars = Math.max(1, Math.ceil(duration / barSec));
+  const density = new Float32Array(bars);
+  const stepsPerBeat = Math.max(1, Math.round(4 * 4 / meterD));
+  const stepsPerBar = Math.max(1, meterN * stepsPerBeat);
+  let noteCount = 0, drumHits = 0;
+  for (const t of proj.tracks){
+    if (!t || !Array.isArray(t.notes)) continue;
+    const isDrum = t.kind === 'drum';
+    for (const n of t.notes){
+      if (!n) continue;
+      const st = Math.max(0, +n.start || 0);
+      const bar = clamp(Math.floor(st / barSec), 0, bars - 1);
+      if (isDrum){ density[bar] += 1; drumHits++; }
+      else {
+        const p = Math.round(+n.pitch || 60);
+        hist[((p % 12) + 12) % 12]++;
+        density[bar] += 1; noteCount++;
       }
     }
-    const prec=Array.isArray(t.prec)?t.prec:[];
-    for(const p of prec){
-      if(!p)continue;
-      const r=Math.round(Number(p.row));
-      if(!Number.isFinite(r)||r<0||r>=rows)continue;
-      const u=Number(p.u);
-      const step=Number.isFinite(u)?Math.floor(u/PREC_U_PER_STEP):0;
-      const bar=clamp(Math.floor(step/stepsPerBar),0,bars-1);
-      if(isDrum){ density[bar]+=1; drumHits++ }
-      else{ const av=(accMap&&accMap[step]&&accMap[step][r])||0;const m=kb+rowSemi[r]+((av===1||av===-1)?av:0); hist[((m%12)+12)%12]++; density[bar]+=1; noteCount++ }
-    }
   }
-  for(let i=0;i<bars;i++)density[i]=density[i]/meterN;   // 归一成"每拍音符数"（与拍号无关，便于跨工程比较）
-
-  out.pitchHistogram=hist;
-  out.key=inferKey(hist,noteCount,proj);
-  out.noteCount=noteCount; out.drumHits=drumHits;
-  out.bars=bars; out.stepsPerBar=stepsPerBar; out.meterN=meterN; out.mode=mode;
-  out.barDensity=density;
+  for (let i = 0; i < bars; i++) density[i] = density[i] / Math.max(1, meterN);
+  out.pitchHistogram = hist;
+  out.key = inferKey(hist, noteCount, proj);
+  out.noteCount = noteCount; out.drumHits = drumHits;
+  out.bars = bars; out.stepsPerBar = stepsPerBar; out.meterN = meterN; out.mode = mode;
+  out.barDensity = density;
   return out;
 }
-
 /* =========================================================================
    5. 主入口：analyze(buffer, proj, opts)
    ========================================================================= */
