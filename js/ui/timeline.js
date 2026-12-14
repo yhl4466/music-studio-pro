@@ -63,10 +63,9 @@ function rotateWindow(k){
   if(!k||Math.abs(k)>=n){resetWindow(from+k,n);return}
   const kk=Math.abs(k),right=k>0;
   /* 批量重贴的共用上下文：本帧点亮的列 + 每轨有没有升降号（见 applyCell 的说明） */
-  const glow=glowStepNow();
   proj.tracks.forEach((t,ti)=>{
     const rows=patRows(t);
-    const ctx={glow,accNo:!trackHasAcc(t)};
+    const ctx={accNo:!trackHasAcc(t)};
     const rowEls=c.poolRowEls[ti]||[];
     for(let r=0;r<rows;r++){
       const pool=c.poolRows[ti]&&c.poolRows[ti][r];
@@ -114,10 +113,9 @@ function rotateWindow(k){
 /* 大跨度跳转：不搬节点，只把池内每个格子重新贴到新窗口的步号上 */
 function resetWindow(from,n){
   const c=proj._uiCache;if(!c||!c.poolRows)return;
-  const glow=glowStepNow();
   proj.tracks.forEach((t,ti)=>{
     const rows=patRows(t);
-    const ctx={glow,accNo:!trackHasAcc(t)};
+    const ctx={accNo:!trackHasAcc(t)};
     for(let r=0;r<rows;r++){
       const pool=c.poolRows[ti]&&c.poolRows[ti][r];
       if(!pool)continue;
@@ -257,6 +255,88 @@ export function syncWindowNow(force){
   try{markRhythmUI()}catch(e){}
   try{hooks.seek?.updateSeekUI?.(Play.step)}catch(e){}
 }
+/* =========================================================================
+   行级可见性裁剪（长曲性能）
+   -------------------------------------------------------------------------
+   100+ 小节工程有 100+ 行，但垂直视口一次只看得到 ~35 行。视口外的行仍会参与
+   滚动重绘；实测「7 轨 / 105 行 / 116 小节」滚动一帧耗时随可见行数线性增长
+   （7 轨 121ms → 3 轨 57ms → 1 轨 29ms）。
+   做法：把视口外的行 display:none，并用 .tgBody 的上下 padding 精确补回行高；
+   滚动高度、行位置、命中测试都不变，只是不再绘制/布局它们。
+   ========================================================================= */
+const RC_BUFFER_ROWS=4;
+let rowCull={c:null,lastTop:-1,raf:0,pending:false};
+export function resetRowCull(){ rowCull.c=null; rowCull.lastTop=-1 }
+function buildRowCull(){
+  const tl=tlEl(); if(!tl) return null;
+  const tlRect=tl.getBoundingClientRect();
+  const base=tlRect.top-tl.scrollTop;
+  const groups=[];
+  $$('#trackList .tgroup').forEach(group=>{
+    const body=group.querySelector('.tgBody');
+    if(!body||body.children.length===0){ groups.push(null); return }
+    const rows=Array.from(body.children).filter(x=>x.classList&&x.classList.contains('row'));
+    if(!rows.length){ groups.push(null); return }
+    const head=group.querySelector('.thead');
+    const headH=head?head.getBoundingClientRect().height:34;
+    const top=group.getBoundingClientRect().top-base;
+    const arr=[]; let y=0;
+    for(const el of rows){
+      const h=el.getBoundingClientRect().height||24;
+      arr.push({el,y,h});
+      y+=h;
+    }
+    groups.push({top,headH,body,rows:arr,total:y});
+  });
+  return {viewH:tl.clientHeight||0,groups};
+}
+function cullRows(force){
+  if(!proj._uiCache||!proj._uiCache.win)return;
+  const tl=tlEl(); if(!tl)return;
+  if(!rowCull.c||force) rowCull.c=buildRowCull();
+  const c=rowCull.c; if(!c)return;
+  const st=tl.scrollTop||0;
+  if(!force&&Math.abs(st-rowCull.lastTop)<4)return;
+  rowCull.lastTop=st;
+  /* 视口高每次都读：cull 只在垂直滚动/重建时跑（不是每帧），一次布局读换来正确裁剪。
+     缓存 clientHeight 会在首次布局未稳定时把 vh 记成整页高 → 一行都不裁。 */
+  const vh=tl.clientHeight||0;
+  const buf=RC_BUFFER_ROWS*24;
+  for(const g of c.groups){
+    if(!g)continue;
+    const rel=st-g.top-g.headH-2;              /* 行内容区坐标（不含 body 的 2px 上内边距） */
+    const lo=rel-buf,hi=rel+vh+buf;
+    let first=-1,last=-1;
+    for(let i=0;i<g.rows.length;i++){
+      const r=g.rows[i];
+      if(r.y+r.h>=lo&&r.y<=hi){ if(first<0)first=i; last=i }
+    }
+    /* 整组都在视口之外：全部隐藏（用空区间 first>last 表示），不能退回"显示前几行" */
+    if(first<0){ first=g.rows.length; last=-1 }
+    for(let i=0;i<g.rows.length;i++){
+      const el=g.rows[i].el;
+      const show=i>=first&&i<=last;
+      const want=show?'':'none';
+      if(el.style.display!==want)el.style.display=want;
+    }
+    const empty=first>last;
+    const padTop=2+(empty?g.total:(first>0?g.rows[first].y:0));
+    const padBottom=6+(empty?0:(last<g.rows.length-1?(g.total-(g.rows[last].y+g.rows[last].h)):0));
+    const pt=padTop+'px',pb=padBottom+'px';
+    if(g.body.style.paddingTop!==pt)g.body.style.paddingTop=pt;
+    if(g.body.style.paddingBottom!==pb)g.body.style.paddingBottom=pb;
+  }
+}
+function scheduleRowCull(force){
+  if(force){ rowCull.c=null; rowCull.lastTop=-1; rowCull.pending=true }
+  if(rowCull.raf)return;
+  rowCull.raf=requestAnimationFrame(()=>{
+    rowCull.raf=0;
+    const f=!!rowCull.pending; rowCull.pending=false;
+    try{cullRows(f)}catch(e){}
+  });
+}
+
 let _winRaf=0,_winBound=false;
 function bindWindowScroll(){
   if(_winBound||!VIRTUAL)return;
@@ -286,7 +366,7 @@ function bindWindowScroll(){
     _winRaf=requestAnimationFrame(()=>runSync(false));
     _winTimer=setTimeout(()=>{if(_winPending)runSync(false)},150); // 兜底：rAF 被丢/被暂停也能补上
   };
-  tl.addEventListener('scroll',()=>kick(false),{passive:true});
+  tl.addEventListener('scroll',()=>{ kick(false); scheduleRowCull(false) },{passive:true});
   /* 真实 resize：这是"视口宽真的变了"的唯一入口 —— 在这里量一次并落盘缓存，
      之后 syncWindowNow / reshapePool / applyZoomCw 一路都读缓存，不再各自强制布局。 */
   window.addEventListener('resize',()=>{
@@ -294,6 +374,7 @@ function bindWindowScroll(){
     const c=proj._uiCache;
     if(c&&c.win)c.win.viewW=m.viewW;
     kick(true);
+    scheduleRowCull(true);
   });
 }
 /* =========================================================================
@@ -356,6 +437,9 @@ function measuredViewW(force){
   if(force||!_mwView){measureLayoutMetrics(true)}
   return _mwView;
 }
+/* 供 seek.js 等"每帧路径"用的视口宽：只读缓存，绝不在 rAF 里量布局。
+   followScroll/pinStep 原来每帧 tl.clientWidth，会强制整页布局（27k 节点时 300ms+）。 */
+export function viewWidthCached(){ return measuredViewW(false) }
 function cachedLabW(){ if(!_mwLab)measureLayoutMetrics(true); return _mwLab }
 function viewColsFor(w,cw){return Math.max(8,Math.ceil(w/cw)+2)}
 /* 池列数：只由“视口宽 ÷ 格宽 × WIN_SPAN”决定，再按 min(池最小值, 曲长) 夹住。
@@ -474,9 +558,6 @@ function setPoolVars(from,n,cw){
   if(cw!=null)applyGridVars(w);
 }
 function stepClass(s){return s%SPB()===0?' bar':(s%beatSteps()===0?' beat':'')}
-function glowStepNow(){ // 当前“已点亮”的播放列（未点亮返回 -1）
-  try{const g=hooks.seek?.glowCol?.();return (g==null?-1:g)}catch(e){return -1}
-}
 /* 焦点格（升降号的作用目标）：{ti,r,s}；高亮的那颗 DOM 格也记在这里，
    供虚拟滚动把格子复用给别的步之后自愈（applyCell 每次都会按坐标校正） */
 export let accFocus=null;
@@ -504,8 +585,6 @@ function applyCell(cell,ti,r,s,ctx){
   const aUp=av===1,aDn=av===-1;
   if(cell.classList.contains('accUp')!==aUp)cell.classList.toggle('accUp',aUp);
   if(cell.classList.contains('accDn')!==aDn)cell.classList.toggle('accDn',aDn);
-  const lit=(ctx&&ctx.glow!=null?ctx.glow:glowStepNow())===s;
-  if(cell.classList.contains('playCol')!==lit)cell.classList.toggle('playCol',lit);
   // 焦点格高亮：窗口滑动会把格子复用给别的步，这里按坐标自愈（避免留下错位的焦点框）
   const isFoc=!!(accFocus&&accFocus.ti===ti&&accFocus.r===r&&accFocus.s===s);
   if(cell.classList.contains('accFocus')!==isFoc)cell.classList.toggle('accFocus',isFoc);
@@ -560,6 +639,7 @@ function syncZoomUI(){
   if(i)i.disabled=uiZoom>=8;
 }
 export function setZoomUI(z,noRender){
+  if(hooks.view && hooks.view.active && hooks.view.active()) return; // 新版时间轴缩放由 DAW 自己处理
   setUiZoom(clamp(z,ZOOM_MIN,8));
   syncZoomUI();
   if(noRender)return; // 调用方自行统一重绘（避免长曲下重复 structural）
@@ -621,6 +701,12 @@ export function zoomFitWindow(){
      · structural(true) / 缓存失效     → 完整重建（加删轨、改曲长、换拍号才需要）
    ========================================================================= */
 export function structural(full){
+  /* 新版时间轴激活：旧网格 DOM 不重建，交给 DAW 重绘（旧 DOM 保留，切回时再建） */
+  if(hooks.view && hooks.view.active && hooks.view.active()){
+    try{ ensurePatSizes() }catch(e){}
+    try{ hooks.view.refresh && hooks.view.refresh(full) }catch(e){}
+    return;
+  }
   ensurePatSizes();
   try{closeAccMenu();clearAccFocus()}catch(e){} // 整片重建会换掉所有格子 DOM：浮层菜单与焦点框一并收回
   /* 结构重建是"用户改了曲长/调性/轨数"的一次性入口，也是**唯一**允许重新量视口的地方：
@@ -648,8 +734,7 @@ export function structural(full){
     return;
   }
   if(full||stale){
-    /* 修复 Bug 2 的保险（方案 B）：重建缓存/行池之前先把旧 DOM 上的 playCol 清干净。
-       必须放在替换 proj._uiCache 之前 —— clearStepGlow() 需要读的还是旧缓存里的 cols。 */
+    /* 重建缓存/行池之前先收起播放头光柱（它是 tlInner 里的独立元素，不在格子池里）。 */
     try{hooks.seek?.clearStepGlow?.()}catch(e){}
     const rev=proj.tracks.length+'-'+proj.mode+'-'+proj.key+'-'+proj.keyOct;
     const _n=VIRTUAL?poolCols():0;
@@ -673,6 +758,9 @@ export function structural(full){
   try{hooks.seek?.updateSeekUI?.(Play.step)}catch(e){}
   try{paintRegionUI()}catch(e){} // 重建后恢复“选区”高亮
   try{refreshRhythmMarkers()}catch(e){} // 重建后同步节奏细分标记
+  /* 行级可见性裁剪：等这一帧 DOM 落地后再量行高（避免在 structural 里强制布局） */
+  resetRowCull();
+  scheduleRowCull(true);
 }
 /* 轻量结构刷新：DOM（格子/ruler/行）全部复用，只把"随结构变化而变化的表现"贴回去。
    走这条路的条件：full=true 但结构签名（轨数/调性/调式/曲长）没变。 */
@@ -694,6 +782,8 @@ function refreshStructure(labSig){
   try{hooks.seek?.updateSeekUI?.(Play.step)}catch(e){}
   try{paintRegionUI()}catch(e){}
   try{refreshRhythmMarkers()}catch(e){}
+  /* 轻量刷新不改行结构/行高，沿用已有裁剪缓存即可（避免每次点轨都强制量 105 行） */
+  scheduleRowCull(false);
 }
 export function refreshEmpty(){
   UI.emptyTip.classList.toggle('hidden',proj.tracks.length>0);
@@ -991,6 +1081,10 @@ export function paintOne(ti,r,s){
   if(cell.classList.contains('accDn')!==aDn)cell.classList.toggle('accDn',aDn);
 }
 export function paintAll(){
+  if(hooks.view && hooks.view.active && hooks.view.active()){
+    try{ hooks.view.refresh && hooks.view.refresh() }catch(e){}
+    return;
+  }
   const rng=winRange();
   proj.tracks.forEach((t,ti)=>{
     const rows=patRows(t);
@@ -1046,6 +1140,7 @@ function relabelRowsAt(ti,rows){
 }
 /* 重新标注琴键行（调式变化后）*/
 export function relabelRows(){
+  if(hooks.view && hooks.view.active && hooks.view.active()) return;
   const groups=$$('#trackList .tgroup');
   groups.forEach((g,ti)=>{
     const t=proj.tracks[ti];if(!t||t.kind!=='mel')return;
@@ -1776,6 +1871,7 @@ document.addEventListener('contextmenu',e=>{
 });
 /* Shift+↑ / Shift+↓：加 / 降半音（输入框、下拉、可编辑区、弹窗里一律让给原生行为） */
 document.addEventListener('keydown',e=>{
+  if(hooks.view && hooks.view.active && hooks.view.active()) return;
   if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;
   if(!e.shiftKey||e.ctrlKey||e.metaKey||e.altKey)return;
   const tg=e.target,tag=((tg&&tg.tagName)||'').toLowerCase();

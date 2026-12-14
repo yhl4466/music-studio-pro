@@ -62,10 +62,47 @@
 <link rel="stylesheet" href="./css/layout.css">
 <link rel="stylesheet" href="./css/timeline.css">
 <link rel="stylesheet" href="./css/transcribe.css">
+<link rel="stylesheet" href="./css/daw.css">
 <link rel="icon" href="./assets/favicon.svg">
 <script type="module" src="./js/main.js"></script>
 </head>
 <body>
+
+<!-- 启动兜底：脚本没跑完时不要留一片空白（本地开发最常见原因是浏览器缓存了旧模块） -->
+<div class="bootOverlay" id="bootOverlay">正在载入工程…</div>
+<div class="bootFail" id="bootFail" hidden>
+  <div class="bootFailCard">
+    <div class="bootFailTitle">界面脚本没有加载完成</div>
+    <div class="bootFailBody">
+      <p>可能是浏览器缓存了上一版 JS，或本地服务没有重启。</p>
+      <p>先按 <b>Ctrl+Shift+R</b> 强制刷新；仍不行就关掉 <b>start-all.bat</b> 的窗口重新运行（新版静态服务会禁用缓存）。</p>
+      <p>如果只是某个存档工程载入失败，可以先打开示例工程确认程序本身正常。</p>
+    </div>
+    <pre class="bootFailMsg" id="bootFailMsg"></pre>
+    <div class="bootFailBtns">
+      <button class="btn acc" onclick="location.reload()">重新载入</button>
+      <a class="btn" href="./index.html#demo">打开示例工程</a>
+      <button class="btn" onclick="location.href='/?clearcache=1'">清除缓存并重载</button>
+    </div>
+  </div>
+</div>
+<script>
+  window.__bootOk = false;
+  window.__bootWatch = setTimeout(function(){
+    if (window.__bootOk) return;
+    var f = document.getElementById("bootFail"), o = document.getElementById("bootOverlay");
+    if (f) f.hidden = false;
+    if (o) o.hidden = true;
+  }, 20000);
+  window.addEventListener("error", function(e){
+    if (window.__bootOk) return;
+    var m = document.getElementById("bootFailMsg");
+    if (m && e && e.message) m.textContent = e.message;
+    var f = document.getElementById("bootFail"), o = document.getElementById("bootOverlay");
+    if (f) f.hidden = false;
+    if (o) o.hidden = true;
+  }, true);
+</script>
 
 <header class="topbar">
   <div class="brand" id="brandBtn">
@@ -166,6 +203,7 @@
         <button class="mi" data-act="exportWav"><span class="ic"></span>导出 WAV 音频</button>
         <button class="mi" data-act="exportMidi"><span class="ic"></span>导出 MIDI 文件</button>
         <button class="mi" data-act="importMidi"><span class="ic"></span>导入 MIDI 文件</button>
+        <button class="mi" data-act="togglePiano"><span class="ic"></span>键盘演奏<small>默认隐藏</small></button>
         <button class="mi" data-act="transcribe"><span class="ic"></span>音频识别 · 转乐谱<small>音频 → 音符</small></button>
         <button class="mi" data-act="shareLink"><span class="ic"></span>复制分享链接</button>
         <button class="mi" data-act="help"><span class="ic"></span>快捷键 &amp; 说明</button>
@@ -182,6 +220,8 @@
   <main class="stage">
     <div class="stageTop">
       <div class="t1" id="keyInfo"></div>
+      <button class="btn sm viewKeep" id="viewToggle" title="切换新版时间轴 / 旧版网格编辑器（默认新版）">切换旧版网格</button>
+      <span class="vsep viewKeep" aria-hidden="true"></span>
       <select class="miniSel" id="meterSel" style="width:auto" title="拍号（每小节几拍、以什么音符为一拍）：4/4、3/4、2/4、6/8、5/4、7/8、12/8。切换会按小节重排现有内容">
         <option value="4/4">4/4</option>
         <option value="3/4">3/4</option>
@@ -268,7 +308,27 @@
         <button class="btn acc" id="demoBtn" style="pointer-events:auto">加载示例工程</button>
       </div>
     </div>
-    <div class="pianoBar" id="pianoBar">
+    <div class="dawPane" id="dawPane" hidden>
+      <div class="dawBar">
+        <span class="dawTitle">时间轴</span>
+        <label class="dawChk" title="开启后起点/时长会吸附到 1/16 音符；关闭可任意放置（自由节奏）"><input type="checkbox" id="dawSnap"> 吸附 1/16</label>
+        <span class="dawSep"></span>
+        <button class="btn sm" id="dawZoomOut" title="缩小时间轴">−</button>
+        <span class="dawZoomPct" id="dawZoomPct">100%</span>
+        <button class="btn sm" id="dawZoomIn" title="放大时间轴">+</button>
+        <button class="btn sm" id="dawZoomFit" title="适配整首长度">适配</button>
+        <span class="dawSep"></span>
+        <label class="dawChk" title="播放时自动跟随播放头"><input type="checkbox" id="dawFollow" checked> 跟随</label>
+        <span class="dawInfo" id="dawInfo"></span>
+        <span class="dawHint" id="dawHint">拖音符移动 · 拖右缘改时值 · 双击空白加音 · Delete 删除 · Shift 多选</span>
+      </div>
+      <div class="dawStage" id="dawStage">
+        <div class="dawScroll" id="dawScroll"><div class="dawSpacer" id="dawSpacer"></div></div>
+        <canvas class="dawCanvas" id="dawCanvas" aria-label="时间轴音符编辑器"></canvas>
+        <div class="dawEmpty" id="dawEmpty" hidden><b>还没有任何音轨</b><span>点「AI 作曲」生成，或用「菜单」添加音轨 / 识别导入</span></div>
+      </div>
+    </div>
+    <div class="pianoBar hidden" id="pianoBar">
       <div class="pinfo">
         <span><span class="ico ico-keys" aria-hidden="true"></span>键盘演奏 &nbsp;<kbd>A</kbd>–<kbd>L</kbd> 白键 · <kbd>W</kbd><kbd>E</kbd><kbd>T</kbd><kbd>Y</kbd><kbd>U</kbd> 黑键 · <kbd>Z</kbd>/<kbd>X</kbd> 切八度</span>
         <span>八度 <button class="btn sm" id="pianoOctDown"></button><span id="pianoOctV" style="font:600 11px var(--mono)">C5</span><button class="btn sm" id="pianoOctUp"></button></span>

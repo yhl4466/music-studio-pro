@@ -91,6 +91,11 @@ export function drumVoice(ctx,dest,time,id,vel,o){
       src.start(time);src.stop(time+1.2);
       break}
   }
+  /* 同上：一次敲击结束后断开出口节点，避免长会话里节点无限堆积 */
+  try{
+    const delay=Math.max(0,(time-(ctx.currentTime||0))*1000)+tail*1000+300;
+    setTimeout(()=>{ try{ if(panN)panN.disconnect(); }catch(e){} try{ g.disconnect(); }catch(e){} }, delay);
+  }catch(e){}
 }
 /* 节拍器 */
 export function metronomeClick(time,bar){
@@ -101,6 +106,7 @@ export function metronomeClick(time,bar){
   const g=actx.createGain();
   g.gain.setValueAtTime(Math.min(.3,.16*(proj.masterVol!=null?proj.masterVol:1)),time);g.gain.exponentialRampToValueAtTime(.0002,time+.03);
   osc.connect(g);g.connect(actx.destination);
+  osc.onended=()=>{ try{osc.disconnect()}catch(e){} try{g.disconnect()}catch(e){} };
   osc.start(time);osc.stop(time+.05);
 }
 /* 鼓件行配色（KIT 8 行） */

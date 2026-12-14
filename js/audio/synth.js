@@ -1,11 +1,14 @@
 /* [synth.js] source: Pro.html 1197-1323, 1424-1437（合成器音色 / 敲击类 / 试听） */
 import { clamp } from '../core/util.js';
 import { ENGINE_DEF, freqOf } from '../core/theory.js';
-import { actx, A } from '../core/state.js';
+import { actx, A, proj } from '../core/state.js';
 import { getTrackBus, noiseBuf, ensureAudio, setGate } from './master.js';
 
 /* ---------- 合成器音色 ---------- */
 export const VOICE_LIMIT=48; // 最大复音数（实时播放；超出时优先抢“其它轨的最弱音源”，绝不抢当前正在成组的和弦）
+/* 长曲（识别导入的多轨工程）音符密、延音长，48 声部会频繁抢音，
+   听感就是“播放不全”。长工程放宽到 64；短工程仍保持 48，避免低端机音频线程过载。 */
+function voiceLimit(){ return (proj&&proj.steps>=1024)?64:VOICE_LIMIT }
 /* 为即将同时发声的一组音（如 4 音柱式/垫音）预留声部：
    先清理已结束音源，再优先抢其它轨最弱的音源腾出整组空间，
    避免出现“半截和弦”——同一个和弦里后触发的音把先触发的音抢掉。 */
@@ -16,7 +19,8 @@ export function reserveVoices(ctx,n,group){
   const now=ctx.currentTime||0;
   ctx._act=ctx._act.filter(v=>v.until>now+.02);
   let guard=0;
-  while(ctx._act.length+need>VOICE_LIMIT&&ctx._act.length&&guard++<VOICE_LIMIT*4){
+  const limit=voiceLimit();
+  while(ctx._act.length+need>limit&&ctx._act.length&&guard++<limit*4){
     let idx=-1;
     for(let i=0;i<ctx._act.length;i++){ // 优先：其它轨的最弱/最老
       const v=ctx._act[i];
@@ -128,6 +132,15 @@ export function synthVoice(ctx,dest,time,o){
     srcs.push(so);
     so.start(tNow);so.stop(manual?tNow+22:relEnd+.1);
   }
+  /* 节点释放：振荡器 stop 后若不 disconnect，整条链路（增益/滤波/声像/干声）
+     会一直挂在轨道总线上。播得越久挂的节点越多，音频线程与主线程都会越来越重
+     （长会话卡顿、内存上涨的来源之一）。释放 = 断开"最后一级"，上游子图随之可回收。 */
+  const release=()=>{
+    try{g.disconnect()}catch(e){}
+    try{filt.disconnect()}catch(e){}
+    try{dry.disconnect()}catch(e){}
+    try{panN&&panN.disconnect()}catch(e){}
+  };
   const kill=()=>{
     try{
       const now=ctx.currentTime||0;
@@ -136,7 +149,14 @@ export function synthVoice(ctx,dest,time,o){
       gp.linearRampToValueAtTime(0.0001,now+.08);
     }catch(e){}
     srcs.forEach(osc=>{try{osc.stop((ctx.currentTime||0)+.09)}catch(e){}});
+    setTimeout(release,220);
   };
+  if(!manual&&srcs.length){
+    let left=srcs.length;
+    srcs.forEach(src=>{
+      try{ src.addEventListener('ended',()=>{ if(--left<=0)release() }) }catch(e){}
+    });
+  }
   if(!manual&&ctx._act&&typeof ctx.startRendering!=='function'){
     // 复音限制（仅实时播放）：整步/整组预留由 engine.fireStep 负责，这里只做单声部兜底。
     // grp = 同一次“同时发声组”的标识（同一 step 的所有旋律轨共享），保证组内互不抢占。
@@ -158,6 +178,7 @@ export function clickVoice(ctx,dest,time,o){
   g.gain.setValueAtTime(clamp(o.vel,.04,1)*(o.vol||1),time);
   g.gain.exponentialRampToValueAtTime(.0001,time+dur);
   src.connect(hp);hp.connect(g);g.connect(dest);
+  src.onended=()=>{ try{src.disconnect()}catch(e){} try{hp.disconnect()}catch(e){} try{g.disconnect()}catch(e){} };
   src.start(time);src.stop(time+dur+.05);
 }
 /* 实时播放单音试听 */

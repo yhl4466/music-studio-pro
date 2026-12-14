@@ -18,7 +18,9 @@ export function isStraightFourFour(){return meterN()===4&&meterD()===4}
 export function aiMeterOK(){return isStraightFourFour()}
 export function fmtPos(step){const spb=SPB(),bs=beatSteps();const bar=Math.floor(step/spb)+1,beat=Math.floor((step%spb)/bs)+1,cell=step%bs+1;return bar+'.'+beat+'.'+cell}
 /* 曲长上限（小节）：所有涉及“曲长上限”的地方统一引用此常量，不再散落硬编码 */
-export const MAX_BARS=128;
+/* 曲长上限：4:37 的歌在 120 BPM 下约 139 小节，128 会截掉最后 20 秒（识别导入表现为“播放不全”）。
+   256 小节在 120 BPM 下可容纳 8:32；时间线是虚拟滚动，池列数只跟视口有关，不随总长增长。 */
+export const MAX_BARS=256;
 /* 视图缩放硬下限 / 格子最小像素：
    CELL_MIN_PX = 格子宽度的真下限，也是**整条性能曲线的主导变量** ——
    虚拟窗口池要覆盖视口，池列数 ≈ 视口宽 / CELL_MIN_PX，所以：

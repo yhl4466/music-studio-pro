@@ -833,3 +833,15 @@ input.numTickAlt{animation:numTickSoftAlt var(--dur-fast) var(--ease-out)}
 .stab[data-tab="track"]::after{content:'轨道 / 混音'}
 .stab[data-tab="lib"]::after{content:'作品库'}
 
+/* 启动兜底：载入中 / 启动失败（见 index.html 顶部内联脚本） */
+.bootOverlay,.bootFail{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:var(--bg0,#0b0d10);color:var(--mut,#8a94a6)}
+.bootOverlay{font:600 12px var(--mono,monospace);letter-spacing:.08em}
+.bootOverlay[hidden],.bootFail[hidden]{display:none!important}
+.bootFail{padding:24px;overflow:auto}
+.bootFailCard{width:min(560px,92vw);background:var(--card,#14171c);border:1px solid var(--line2,#2a3039);border-radius:var(--r,#10px);padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.bootFailTitle{font:700 16px/1.3 var(--sans,system-ui);color:var(--txt,#e8edf5);margin-bottom:10px}
+.bootFailBody{font-size:12.5px;line-height:1.8;color:var(--mut,#8a94a6)}
+.bootFailBody p{margin:0 0 6px}
+.bootFailMsg{max-height:140px;overflow:auto;margin:10px 0 0;padding:8px 10px;background:var(--ctl-bg2,#0f1216);border:1px solid var(--line,#222831);border-radius:6px;font:11px/1.6 var(--mono,monospace);color:var(--bad,#e5484d);white-space:pre-wrap}
+.bootFailBtns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.bootFailBtns .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}

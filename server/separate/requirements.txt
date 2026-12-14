@@ -1,0 +1,16 @@
+# 先装 CPU 版 torch/torchaudio（不要从 PyPI 直接装，会拉 CUDA 版，Windows 上 2GB+）：
+#   pip install torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+# 若 PyPI 直连慢，可加国内镜像：-i https://pypi.tuna.tsinghua.edu.cn/simple
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
+numpy>=1.24
+openunmix>=1.2.1
+julius>=0.2.3
+lameenc>=1.2
+soundfile>=0.11
+treetable>=0.2.2
+einops>=0.4
+pyyaml
+tqdm
+demucs==4.0.1

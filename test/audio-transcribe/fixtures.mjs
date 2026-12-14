@@ -5,6 +5,7 @@
 //   melody.wav   44.1kHz/16bit/立体声，100BPM 的 9 音旋律（C4–C5，已知音高与时间）
 //   wide.wav     同参数，跨 3 个八度的单旋律（C3–C6，验证导入时的音域规划）
 //   silence.wav  2 秒近似静音（验证"识别不到音符"的提示）
+//   chords.wav   钢琴式和弦+旋律（复音，带 chords.json 精确标注）
 //   melody.mp3 / melody.flac / melody.m4a  ffmpeg 转码（验证各解码路径）
 //   broken.wav   扩展名合法但内容不是音频
 //   notes.txt    不支持的扩展名
@@ -87,6 +88,38 @@ console.log('wrote melody.wav', (mel.N / SR).toFixed(2) + 's');
 const wide = render(WIDE, 16, 0.5);
 writeWav(join(OUT, 'wide.wav'), wide.L, wide.R, SR);
 console.log('wrote wide.wav', (wide.N / SR).toFixed(2) + 's');
+/* 复音素材：三和弦 + 上方旋律层，带精确标注（用于复音识别/导入的端到端测试） */
+{
+  const CH = [
+    [[60, 64, 67], 0.1, 1.4], [[53, 57, 60], 1.7, 1.4], [[55, 59, 62], 3.2, 1.5],
+  ];
+  const MEL = [[72, 0.3], [74, 0.9], [76, 1.9], [74, 2.5], [72, 3.5], [71, 4.1]];
+  const dur = 5.2;
+  const N = Math.ceil(dur * SR);
+  const L = new Float32Array(N), R = new Float32Array(N);
+  const truth = [];
+  const tone = (midi, t0, len, amp) => {
+    const f = hz(midi), s0 = Math.floor(t0 * SR), n = Math.floor(len * SR);
+    for (let i = 0; i < n; i++) {
+      const tt = i / SR;
+      const env = Math.min(1, tt / 0.004) * Math.exp(-tt * 1.1) * Math.min(1, (n - i) / (0.03 * SR));
+      const v = (Math.sin(2 * Math.PI * f * tt) * 0.55 +
+                 Math.sin(2 * Math.PI * f * 2.002 * tt) * 0.22 +
+                 Math.sin(2 * Math.PI * f * 3.01 * tt) * 0.09 +
+                 Math.sin(2 * Math.PI * f * 4.02 * tt) * 0.04) * env * amp;
+      const j = s0 + i;
+      if (j < N) { L[j] += v; R[j] += v * 0.95; }
+    }
+    truth.push({ midi, start: +t0.toFixed(3), dur: +len.toFixed(3) });
+  };
+  for (const [ns, t0, len] of CH) for (const m of ns) tone(m, t0, len, 0.20);
+  for (const [m, t0] of MEL) tone(m, t0, 0.55, 0.15);
+  for (let i = 0; i < N; i++) { const nz = (Math.random() - 0.5) * 0.0012; L[i] += nz; R[i] += nz; }
+  writeWav(join(OUT, 'chords.wav'), L, R, SR);
+  writeFileSync(join(OUT, 'chords.truth.json'), JSON.stringify({ duration: dur, notes: truth }, null, 1));
+  console.log('wrote chords.wav + chords.truth.json', truth.length + ' notes');
+}
+
 // 静音：只有 -80dB 级的噪声
 {
   const N = Math.ceil(2 * SR);

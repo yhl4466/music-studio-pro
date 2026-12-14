@@ -1,169 +1,188 @@
-# 音频识别 · 转乐谱（Audio → Notes）
+# 音频识别 · 多声部转录（Audio → Notes）
 
-> 从一段已有音频里提取单旋律、估出节奏，转成工程原生的音符数据，再作为新音轨进入现有钢琴卷帘继续创作。
-
-入口：主界面 **菜单 → 音频识别 · 转乐谱**。
-
----
-
-## 1. 它做什么、不做什么
-
-**做**：导入本地音频 → 波形/试听/框选 → 基频与起音分析 → 单旋律音符（音高/起点/时值/力度）→ 人工校正 → 作为新音轨写进当前工程。
-
-**不做**：多声部/和弦/鼓组分离，也不保证复杂混音的结果可用。这不是"音频转 MIDI 全家桶"，是一个**单旋律提取器 + 可校正的结果编辑器**。
-
-识别结果不是一套独立的乐谱数据：它会变成工程里普通的 `t.pat` / `t.prec` / `t.acc`，因此导入后**能播放、能在钢琴卷帘里改、能保存、能导 MIDI、能撤销**，与手画/AI 生成的音符没有区别。
+> 浏览器本地完成：Basic Pitch 复音转录 → Event IR（秒级时间、可序列化）→ 可逆过滤/人工校正/动态量化
+> → 三种导入方式（追加 / 替换 / 合并）→ 工程音轨；可选本地 Demucs 服务做音源分离与多轨转录。
+> 入口：主界面 **菜单 → 音频识别 · 转乐谱**。
 
 ---
 
-## 2. 用户流程
-
-1. 打开面板 → **选择音频文件**（或拖进来）。支持 WAV / MP3 / FLAC / M4A(AAC) / OGG / WebM；具体能解哪些取决于浏览器解码器（Chrome/Edge 最全）。
-2. 波形上**拖动框选**一段（可只分析这一段），点一下定位播放头；面板内可**试听**。
-3. 设 **音域 / 灵敏度 / 最短音符 / 分析范围** → **开始识别**（后台线程，随时可停止）。
-4. 结果区是一块轻量钢琴卷帘：
-   - 拖动音符 = 改音高/起点；拖右边缘 = 改时值；双击空白 = 加音符；Delete = 删选中
-   - 量化全部 / 删除短音 / 整体 ±12 / 撤销（最多 30 步）
-   - BPM 可改（网格与拍线随之变化）
-5. **导入到工程**：选音色角色、时间处理（量化到网格 / 保留原始时间）、是否应用 BPM → **导入为新音轨**。
-
----
-
-## 3. 模块与依赖
-
-新增文件（全部零依赖、纯浏览器）：
+## 1. 架构
 
 ```
-js/audio/transcribe/dsp.js       FFT / Hann 窗 / 单声道混合 / 降采样 / 峰值包络
-js/audio/transcribe/pitch.js     MPM(NSDF) 基频检测 + 谱通量
-js/audio/transcribe/rhythm.js    起音包络自相关 → BPM/拍点；按起音微调 BPM；吸附工具
-js/audio/transcribe/analyze.js   分帧编排 + 音符分段（中值滤波/门限/迟滞/起止精修）
-js/audio/transcribe/worker.js    module worker：跑分析、报进度、可取消
-js/audio/transcribe/index.js     文件校验/解码/文件头探测/Worker 编排（对外 API）
-js/io/noteconvert.js             识别结果 → 工程音符（唯一转换器）+ 导入事务
-js/ui/transcribe.js              面板 UI（波形/试听/结果钢琴卷帘/导入）
-css/transcribe.css               面板样式（atp- 前缀，全部走主题 token）
+音频文件 → 解码 + OfflineAudioContext 重采样(22050 单声道)
+        ├─(可选) 音源分离服务(Demucs) → stems(vocals/drums/bass/other)
+        │        └→ 每个 stem 独立转录
+        → 转录调度(js/ui/transcribe.js，只认 Event IR)
+        → 后端接口(js/transcribe/backend.js) ┬─ Basic Pitch（复音，Worker+WASM）
+                                              └─ 单旋律 DSP（兜底）
+        → Event IR v1（秒级时间 / 复音 / 多轨 / timeMap / 可序列化 / 可逆过滤 / 动态量化）
+        → 导入适配器(js/io/eventimport.js) → 工程音轨(pat/prec/acc) → 原有播放/编辑/保存/MIDI
 ```
 
-改动点（最小侵入）：
+## 2. 模块
 
-```
-index.html          菜单加一项「音频识别 · 转乐谱」；引入 css/transcribe.css
-js/ui/toolbar.js    actMenu 增加 case 'transcribe'；帮助弹窗补一节说明
-```
-
-**没有改**：`core/state.js`、`core/theory.js`、`audio/engine.js`、`audio/render.js`、`io/midi.js`、`io/project.js`、`ui/timeline.js` 的任何接口与行为。
-
-依赖方向：`ui → io/audio → core`，与既有分层一致；识别模块不反向依赖 ui。
-
----
-
-## 4. 算法
-
-### 4.1 预处理
-- 多声道**等权平均成单声道**用于分析（原始声道数/采样率单独记录并显示）。
-- 降采样到约 22 kHz（整数抽取 + 矩形窗滑动平均当抗混叠）。
-- 峰值归一（只放大不衰减，上限 8 倍），避免低声压录音过不了门限。
-
-### 4.2 基频：MPM（McLeod Pitch Method）
-不是"频谱峰值检测"。对每帧（1024 点 Hann 窗，hop≈20 ms）：
-
-```
-r(τ)  = Σ x[j]·x[j+τ]            （用 FFT 求线性自相关，零填充到 2048）
-m(τ)  = Σ x[j]²  , m'(τ)=Σ x[j+τ]²（平方前缀和 O(1) 取）
-n(τ)  = 2·r(τ) / (m(τ)+m'(τ))    ∈ [-1,1]，与音量无关
-```
-
-取 n(τ) 在 [sr/fMax, sr/fMin] 的局部极大；按 McLeod 规则取**首个 ≥ 0.88×最大值**的峰 —— 这一步专门压掉"取到 2 倍周期（低一个八度）"这个最常见的错误。峰值再做抛物线插值到亚采样精度。置信度 = 该峰的 n(τ)。
-
-### 4.3 音符分段
-- 有声帧 = 能量过门限（相对最强帧 4%）且置信度 ≥ 0.55（面板可调）且基频在设定音域内。
-- 基频 5 帧中值滤波（压单帧八度跳变/颤音毛刺）→ 四舍五入到半音 → 游程编码。
-- 短于「最短音符」的游程：两侧同音高则并回，否则丢弃。
-- 同音高、间隔 ≤ 55 ms 的相邻游程合并（连奏不碎成两半）。
-- **起止精修**：帧窗 46 ms 会让"有声帧"比真实起音早约 0.75 窗长（RMS 是整窗能量/窗长）。用"帧 RMS 达到本音峰值 50%（收尾 30%）"的帧为锚，再补偿 +0.75 窗长 —— 实测把起音误差从 −30 ms 降到 ±5 ms。
-- 力度 = 该音平均 RMS 相对全曲最强帧的平方根映射（0.32–1.0）。
-
-### 4.4 节奏
-- 谱通量（同一份 FFT 顺手算：log 压缩幅度谱的半波整流差分）→ 去均值/整流 → 起音包络。
-- 对包络做滞后自相关（50–200 BPM），2/3/4 倍滞后加权压半速/倍速，抛物线细化；相位搜索取 Σe[o+k·lag] 最大。
-- **BPM 微调**：用已识别音符的起音对 16 分网格做 ±5% 搜索（步长 0.05 BPM，24 个相位），取"起音最贴网格"的速度；若自相关结果与之接近（≥98.5%），优先保留自相关值，避免小样本过拟合。
-
-### 4.5 量化与时间基
-- 1 步 = 1/16 音符；1 步秒数 = 60 / BPM / 4。
-- 面板的"网格"决定吸附粒度（1/16、1/8、1/4、1/2），"吸附网格"只影响编辑手感。
-- 导入时逐音判断：落在网格上（±0.02 步）且时值为整数步 → 写 `pat`；否则 → 写 `prec`（保留原始时间）。用户也可以显式选"保留原始时间"。
-
----
-
-## 5. 转换规则（js/io/noteconvert.js）
-
-| 识别结果 | 工程数据 |
+| 文件 | 职责 |
 | --- | --- |
-| 音高 MIDI n | 最近自然音级行 `row` + 半音差 `acc=±1`（与 MIDI 导入同一口径） |
-| 起点/时值（网格） | `t.pat[startStep…][row] = 力度`（延续格 ×0.9） |
-| 起点/时值（离网格） | `t.prec.push({row,u,durU,vel})`（u 单位 60/步） |
-| 音域 | 自动规划 `t.keyOct` 与 `t.rows`（2–8 个八度，覆盖最低/最高音） |
-| 曲长不够 | 按小节扩展到最晚结束音，受 `MAX_BARS(128)` 限制；超出时提示会截断 |
-| BPM | 可选写回 `proj.bpm`（勾选时） |
+| `js/transcribe/eventir.js` | Event IR v1：校验/过滤/量化/统计/序列化/合并 |
+| `js/transcribe/rhythm.js` | 网格定义（1/4…1/32/三连/附点/auto/off）、BPM 估计、动态量化、timeMap |
+| `js/transcribe/backend.js` | 后端接口 + 注册表 |
+| `js/transcribe/backends/basicpitch.js` | 模型预取进度、Worker 协议、看门狗、重启重试 |
+| `js/transcribe/backends/basicpitch.worker.js` | 推理 Worker 源码（分帧/分块/拼接/作用域/阈值） |
+| `js/transcribe/backends/mono.js` | 单旋律 DSP 兜底后端 |
+| `js/transcribe/pipeline.js` | 统一管线：直接 / 自动 / 分离后分轨；阶段进度、取消、自动勾选、多轨合并（见 [transcribe-pipeline.md](transcribe-pipeline.md)） |
+| `js/transcribe/separate.js` | 音源分离客户端（HTTP 协议、进度、取消、stem 解码）+ 多轨合并 |
+| `js/io/eventimport.js` | Event IR → 工程音符：追加 / 替换 / 合并；音域规划；事务回滚 |
+| `js/ui/transcribe.js` | 面板：波形/试听/识别/多轨 stem/动态网格/三种导入 |
+| `vendor/basicpitch/` | 打包 Worker + 模型 + WASM + 许可证 + 构建脚本 |
+| `server/separate/` | 可选 Demucs 本地服务（FastAPI + htdemucs） |
 
-导入走既有撤销事务：`beginEdit() → 改 proj → ensurePatSizes() → rebuildEvents() → structural(true) → markDirtyUI() → commitEdit()`，失败会回滚步骤/选中/BPM 与刚加的轨。
+## 3. 后端接口
 
----
+`initialize / transcribe / cancel / dispose / getStatus`；UI 只消费 Event IR。
+新增 MT3 / Omnizart：加一个 backend 文件 + 一行注册，UI 与导入不改。
 
-## 6. 性能（实测，i5-7200U / 4 核低压）
+## 4. Event IR
 
-| 项目 | 数值 |
+```json
+{
+  "version": 1, "duration": 30, "timeUnit": "seconds",
+  "timeMap": { "bpm": 120, "meterN": 4, "meterD": 4, "beats": [0,0.5], "source": "detected" },
+  "source": { "backend": "spotify-basic-pitch", "device": "wasm", "elapsedMs": 4120 },
+  "tracks": [{ "id": "stem-0", "name": "vocals", "instrument": "vocals",
+    "events": [{ "type": "note", "onset": 0.125, "offset": 0.625, "pitch": 60,
+                 "velocity": 92, "confidence": 0.97 }] }],
+  "warnings": []
+}
+```
+
+- 时间一律秒；**原始事件永不量化**。
+- `confidence` = 模型置信度；`velocity` = 派生映射（`30+97·amp^0.6`），不是真实力度。
+- `timeMap` 只描述"音乐时间"（BPM/拍点/拍号），不改变事件时间。
+- 过滤/量化都返回新 IR（可逆）。
+
+## 5. Basic Pitch
+
+- 模型 ICASSP 2022（0.9MB）+ Worker（2.1MB）+ WASM（0.65MB），随站点分发，运行期零 npm/零构建。
+- 分块 6s + 前后 0.5s 上下文；跨块 55ms/同音高合并；每块收紧张量作用域；WASM 优先、CPU 兜底。
+- 音符阈值取官方默认（onset 0.5 / frame 0.3 / 最短 11 帧）——实测与 Python 参考实现一致。
+- 超时/无响应：90s 看门狗 → 重启线程重试一次 → 仍失败则明确报错。
+
+## 6. 导入方式（三种）
+
+| 方式 | 行为 | 音域 | 冲突处理 |
+| --- | --- | --- | --- |
+| 追加为新音轨 | 保留原工程，追加 1..N 条轨 | 按识别结果规划 | — |
+| 替换目标音轨 | 清空目标轨原有音符后写入 | 重新规划（旧音符本就要删） | — |
+| 合并到目标音轨 | 保留原音符，追加/合并 | **保持原音域**（改 keyOct 会让旧音符变调） | 完全重合去重；重叠>50% 时更长优先；越界跳过并计数 |
+
+- 导入前预览：目标名、将被替换的旧音符数、新增数、越界数、占用小节数。
+- 统一走 `beginEdit/commitEdit`；失败回滚步骤/选中/BPM/新轨与目标轨快照。
+- 替换/合并均支持 Ctrl+Z。
+
+## 7. 节奏与动态量化
+
+三种时间概念分离：
+
+- **音频时间**：事件 `onset/offset`（秒），永不改；
+- **音乐时间**：`timeMap`（BPM/拍点/拍号）+ 换算函数；
+- **显示量化**：网格吸附，只影响显示/导入落格。
+
+网格：`1/4 · 1/8 · 1/16 · 1/32 · 八分三连(t8) · 十六分三连(t16) · 附点八分(d8) · 附点十六分(d16) · auto · off`；
+强度 0..1（0=完全保留真实时间）。`auto` 逐音在候选网格里选误差最小且不超过阈值的；`off` 不量化。
+
+落格规则：**只有与 16 分格整数倍兼容的网格才能写 t.pat**（1/8、1/16、1/4…）。
+三连音 / 附点 / 1/32 自动退回 `t.prec`（精确时值），绝不为了落格篡改时值。
+
+BPM：面板「分析 BPM」用起音包络自相关估计（并给置信度），可手改；BPM 只影响网格与播放速度，
+不改变事件秒级时间。拍号检测不可靠，默认 4/4，按需手改（见限制）。
+
+## 8. 音源分离与多轨（已并入统一识别管线）
+
+**一条管线、一个按钮**：`js/transcribe/pipeline.js` 编排
+`解码 →（可选）分离 → 下载 stem → 逐 stem 识别 → 合并多轨 Event IR`，UI 只订阅统一的
+`onStage(stage, pct, label)`。三种方式：
+
+| 方式 | 行为 |
 | --- | --- |
-| 解码 3.4 s WAV | 约 0.2 s（首次含上下文创建约 1.3 s） |
-| 分析 3.4 s 音频（169 帧） | 约 0.5–0.7 s（首次含 Worker 启动约 2.1–2.8 s） |
-| 单帧基频耗时 | 约 0.83 ms |
-| 30 s 音频估算 | 约 4–6 s |
-| 60 s 音频估算 | 约 9–12 s |
+| 自动（默认） | 1.5 秒内能连上本地分离服务就分轨，否则直接识别，并在状态栏说明原因 |
+| 分离后分轨 | 强制分离；人声 / 贝斯 / 其他各生成一条音轨，角色自动映射（lead / bass / pad），可在 stem 行里改 |
+| 直接识别 | 整段混音 → 一条音轨（没有分离服务时的完整功能） |
 
-分析在 Worker 里跑，主线程只画波形/进度；Worker 不可用时自动退回主线程分块（每批 64 帧让出一次），数值结果一致。
+> 长曲（>120 秒）在「自动」模式下**默认走分离**（只识别人声）：htdemucs 在 CPU 上约 3 倍实时，
+> 4:38 的歌约 15 分钟；面板会先给出预估。想快可取消「长曲也分离」，改为直接识别（约 2 分钟，但杂音多）。
 
----
+- 分离服务是**可选**的本地程序（`server/separate/` + htdemucs），协议见该目录 README：
+  `GET /health` → `POST /separate` → 轮询 `GET /jobs/<id>` → `GET /stems/<key>/<name>.wav`。
+- **stem 输出是 22050 单声道 PCM16**（不再是 44.1k 立体声）：浏览器端用一小段 WAV 解析器直接
+  转 Float32，**0 次 `decodeAudioData`、0 次 `OfflineAudioContext`、0 次 AudioBuffer 分配**；
+  每个 stem 体积约为旧格式的 1/4（9.1s：392KB vs 1.6MB）。
+- 默认勾选**跳过鼓组**（Basic Pitch 不识别打击乐）与 **RMS < -55dB 的静音 stem**：
+  服务端返回每个 stem 的 `rmsDb/peak`，面板里也能手动勾选/改角色。
+- 分离 ≠ 乐器识别：htdemucs 只给 vocals/drums/bass/other，other 里的钢琴/吉他并未分开；
+  UI 用来源名命名音轨，并允许改名/换音色。
+- 分离误差：按模型 segment（7.8s、25% 重叠）逐段推理，与 demucs 官方 `apply_model(split=True)`
+  的三角权重加权平均数学一致；但**不做官方默认的随机 shift 增强**（`shifts=0`），这是为可复现
+  与速度做的取舍（论文称 shifts≈+0.2dB SDR）。
 
-## 7. 已知限制（真实边界，不是待修 bug）
+## 9. 播放稳定性
 
-1. **只做单旋律**。和弦、多层编曲、强打击乐段落会误检或漏检；请用"框选片段 + 收窄音域 + 调灵敏度"。
-2. **八度错误仍可能发生**（尤其低音区泛音强的乐器）；面板里 ±12 一键修。
-3. **滑音/颤音**会被切碎或并成整音；没有做 pitch bend 还原。
-4. **衰减型音色**（拨弦、钢琴）的时值偏短（收尾用 30% 峰值门限）。
-5. **BPM** 对变速曲、自由节奏不可靠；识别出的 BPM 只是建议值。
-6. 浏览器解码器决定格式支持：Safari 不支持 FLAC/OGG，Firefox 不支持 M4A(AAC)。
-7. 长音频（>2 分钟）分析会明显变慢，建议先框选片段。
+见 [playback-stability.md](playback-stability.md)：主门限未重开、调度器重复、上下文挂起静默假死、
+节点泄漏、prec 调度 O(n) 五个根因与修复；真实音频输出测试 14/14。
 
----
+## 10. 旧工程兼容
 
-## 8. 测试
+工程格式 `ver:7` 与 `pat/prec/acc` 语义不变；识别只追加/替换/合并指定轨；Event IR 不写入工程文件。
+旧工程打开/播放/编辑/保存/MIDI 导入导出/撤销行为不变。
 
-前置：本地静态服务（仓库根目录），例如 `npx serve -p 8099`。
+## 11. 实测
 
+| 素材 | 类型 | 结果 |
+| --- | --- | --- |
+| vocadito_10.wav（9.1s 真实人声） | 真实录音，参考=官方实现（28 音） | P=0.966 R=1.000 F1=0.982，音高准确率 1.000，起音 2ms，时值 3ms |
+| vocadito_14.wav（12.2s 真实人声） | 真实录音，无标注 | 26 个音，音域 54–64 |
+| chords.wav（5.2s 合成复音） | 合成（强泛音），精确标注 | 25 个音（含泛音误检），复音保留；导入/替换/合并/网格均通过 |
+| melody.wav（3.4s） | 合成单旋律 | 9/9 音全对 |
+| 推理耗时 | — | 3.4s→2.4–4.2s；5.2s→4.5s；9.1s→约 8–15s（空闲 CPU） |
+| 主线程 JS 堆（performance.memory） | 5.2s 音频 + WASM | 起始 2.2MB → 模型加载后 3.1MB → 识别后 5.3MB（WASM 堆另计） |
+| 模型加载 | — | 832ms（已缓存） |
+| 播放测试 | — | 14/14（RMS 真实输出） |
+| 分离协议（桩）+ 统一管线 | 桩分频服务 + mono-dsp | 11/11 + 11/11（健康/进度/取消/错误/缓存/stem 解码/自动勾选/角色/多轨合并/导入/降级） |
+| **真实 Demucs（htdemucs）** | 9.1s 真实人声（vocadito_10），2 核 i5-7200U | 模型常驻后 **23s** 分出 4 个 stem（22050 单声道，各 392KB）；vocals -16.6dB / peak 0.90，drums/bass/other -60~-72dB（能量 99%+ 在 vocals，符合无伴奏人声预期） |
+| 同一文件再次分离 | 同上 | **47ms**（服务端按输入 sha256 缓存，不排队、不推理） |
+| 116 小节 / 105 行时间线 | 7 轨、约 1500 个精确时值音符 | 行级裁剪后仅 30 行参与绘制；横向滚动 121→48ms/帧；长曲播放跟随改为整页跳页 |
+| 真实 Demucs | 5.2s 合成和弦（无鼓/贝斯/人声） | v1 实测 48s；能量全部落入 other（模型对无对应声源的输入不给假 stem，符合预期） |
+
+## 12. 未完成 / 未验证（必须如实说明）
+
+1. **Demucs 真实分离已在本机跑通**（2026-12-13，服务 v2）：Python 3.12 venv + torch 2.5.1+cpu +
+   demucs 4.0.1（PyPI 版没有 `demucs.api`，服务端改用 `get_model` + 逐段 `apply_model`），
+   htdemucs 权重 80.2MB。实测：9.1s 真实人声模型常驻后 23s 分出 4 stem（22050 单声道），
+   能量 99%+ 落在 vocals；缓存命中 47ms。**仍未做**：带参考 stem 的 SDR 评测
+   （MUSDB18 等素材未下载），以及 BS-RoFormer 对比。
+2. **真实钢琴/吉他/贝斯/鼓组/多乐器混音的带标注评测**仍缺素材（数据集体积/网络限制），评测脚本已通用化。
+3. 拍号自动检测未实现（固定 4/4 + 手改），变速曲的 timeMap 未支持（单一 BPM）。
+4. 多轨结果在钢琴卷帘里是"合并显示 + 逐轨来源名"；stem 行有独立试听与角色选择，但没有做逐轨独立过滤（过滤仍作用于全部结果，可逆）。
+
+## 13. 测试
+
+前置：`node test/audio-transcribe/serve.mjs 8098`；分离测试另需 `node test/audio-separate/stub-server.mjs 8791`。
+
+```bash
+node test/audio-transcribe/fixtures.mjs       # 合成素材（mp3/flac/m4a 需要 ffmpeg）
+node test/audio-playback/playback-check.mjs   # 播放稳定性（真实 RMS）
+node test/audio-transcribe/e2e.mjs            # 端到端 UI/识别/编辑/导入/保存/MIDI
+node test/audio-transcribe/extra-check.mjs    # Event IR / 三种导入 / 动态量化 / BPM / 兜底后端
+node test/audio-transcribe/formats-check.mjs  # 格式解码与错误提示
+node test/audio-transcribe/real-music.mjs     # 真实人声 + 合成复音指标
+node test/audio-transcribe/regress-check.mjs  # 原工作站回归
+node test/audio-separate/separate-check.mjs   # 分离协议 + 多轨转录（桩服务）
+node test/audio-separate/pipeline-check.mjs   # 统一管线：分离→下载→识别→角色→复用→取消→降级
 ```
-node test/audio-transcribe/fixtures.mjs      # 生成测试音频（需要 ffmpeg 做 mp3/flac/m4a）
-node test/audio-transcribe/e2e.mjs           # 端到端：面板/波形/试听/识别/编辑/导入/撤销/保存/MIDI/播放
-node test/audio-transcribe/extra-check.mjs   # 边界：3 八度、扩展曲长、静音、prec 路径、试听音符
-node test/audio-transcribe/formats-check.mjs # WAV/MP3/FLAC/M4A 解码 + 损坏/不支持格式
-node test/audio-transcribe/regress-check.mjs # 原有功能回归（帮助/侧栏/加轨/撤销/MIDI/主题）
-node test/audio-transcribe/analyze-check.mjs # 识别精度与耗时（对已知旋律逐音比对）
-```
 
-测试脚本自带一个极简 CDP 客户端（test/audio-transcribe/cdp.mjs，零依赖），会启动本机 Edge/Chrome 无头实例，**不需要 npm 安装任何东西**；命令都在**仓库根目录**执行。
+## 14. 扩展方向
 
-最近一次结果（全部通过）：
-
-- e2e **26/26**：面板/波形/试听同步/识别/结果编辑/导入/撤销/保存/MIDI 往返/播放，外加 .mp3/.flac/.m4a 三种格式
-- extra **12/12**：跨 3 八度音高全对、导入自动扩展曲长且不动其它轨、曲长撤销、prec 路径、静音提示、试听音符
-- regress **9/9**：帮助弹窗、侧栏三 tab、加轨/撤销、MIDI 导出、浅色主题下面板与画布
-- formats：WAV/MP3/FLAC/M4A 均识别出 9 个音；损坏文件与 .txt 给出明确错误
-- 精度：3.4 s 测试音频识别 9/9 个音、音高全对、起音误差 ≤ ±5 ms、BPM 100.8（源 100）
-
----
-
-## 9. 以后可以怎么扩展
-
-- 多声部/乐器分离：在 `startAnalysis` 前接一个分离器，按 stem 分别跑同一套单旋律流程。
-- 可选本地 Python 服务：把 `js/audio/transcribe/index.js` 的 `startAnalysis` 换成"调本地 HTTP 服务"，返回同样的 `{notes, tempo, meta}` 结构即可，UI 与转换器不用改。
-- 更准的时值：用能量包络的衰减模型代替固定 30% 门限。
+- Demucs 服务 + MUSDB18 参考 stem 的 SDR 评测；
+- MT3 / Omnizart 后端（多乐器事件）；
+- 拍号/变速 timeMap（每小节 BPM 列表）；
+- 逐轨独立过滤/重识别 UI（当前 stem 行可试听/改角色/重新识别勾选项）；
+- pitchBends/微分音（worker 已有 contour 输出）。

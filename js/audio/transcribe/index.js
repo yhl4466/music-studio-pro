@@ -153,7 +153,12 @@ export async function decodeAudioFile(file,onStage){
   const ctx=transcribeAudioContext();
   let buffer;
   try{
-    buffer=await decodeWith(ctx,bytes);
+    /* 给解码加硬超时：损坏文件/异常编码下 decodeAudioData 的 Promise 有可能永远不 resolve，
+       没有超时就会永远停在"正在解码…"（实测偶发）。 */
+    let timer=0;
+    const guard=new Promise((_,rej)=>{timer=setTimeout(()=>rej(new TranscribeError('decode-failed','解码超时（20 秒）。文件可能损坏或编码不受支持，请换 WAV/MP3 再试。')),20000)});
+    try{ buffer=await Promise.race([decodeWith(ctx,bytes),guard]) }
+    finally{ clearTimeout(timer) }
   }catch(e){
     const label=formatLabel(ext);
     throw new TranscribeError('decode-failed',

@@ -1,0 +1,31 @@
+/* [daw.css] 新版时间轴（DAW）编辑器：单 Canvas 绘制，无 per-cell DOM */
+.dawPane{flex:1;min-height:0;display:flex;flex-direction:column}
+.dawPane[hidden]{display:none!important}
+.dawBar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:12px}
+.dawTitle{font-weight:700;color:var(--txt);letter-spacing:.04em}
+.dawSep{width:1px;height:18px;background:var(--hair-2);flex:none}
+.dawChk{display:inline-flex;align-items:center;gap:5px;color:var(--mut);cursor:pointer;user-select:none}
+.dawZoomPct{min-width:42px;text-align:center;font:600 11px var(--mono);color:var(--mut)}
+.dawInfo{color:var(--acc);font-size:11px;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dawHint{margin-left:auto;color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dawStage{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--bg0)}
+.dawScroll{position:absolute;inset:0;overflow:auto;z-index:2;background:transparent;cursor:default}
+.dawSpacer{pointer-events:none}
+.dawCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
+.dawEmpty{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:var(--mut);background:var(--bg0);pointer-events:none}
+.dawEmpty[hidden]{display:none}
+.dawEmpty b{font-size:14px;color:var(--txt)}
+/* DAW 模式下收起旧网格专属工具（撤销/编辑菜单/曲长/工具/量化/缩放保留可用项） */
+body.view-daw .stageTop .toolGrp,
+body.view-daw .stageTop .clipGrp,
+body.view-daw .stageTop .zoomGrp,
+body.view-daw .stageTop #quantGrid,
+body.view-daw .stageTop #quantStr,
+body.view-daw .stageTop #quantBtn,
+body.view-daw .stageTop #quantEst,
+body.view-daw .stageTop #rhythmSel,
+body.view-daw .stageTop #rhythmBtn,
+body.view-daw .stageTop #regionInfo{display:none!important}
+body.view-daw #timeline{display:none!important}
+body.view-grid #dawPane{display:none!important}
+@media (max-width:760px){.dawHint{display:none}.dawBar{padding:6px 8px;gap:5px}}

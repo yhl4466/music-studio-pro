@@ -4,7 +4,7 @@ import { proj, actx, A, stepDurNow, fmtPos, stepWidth, effStepWidth, uiZoom } fr
 import { $, el, clamp, UI, hooks } from '../core/util.js';
 import { Play, stopPlay, playheadHooks, beginScheduling } from '../audio/engine.js';
 import { ensureAudio, setAudioBusy } from '../audio/master.js';
-import { VIRTUAL, labWidthPx } from './timeline.js';
+import { VIRTUAL, labWidthPx, viewWidthCached } from './timeline.js';
 import { wakeViz } from './viz.js';
 
 export let followOn=true; // 播放时自动跟随滚动
@@ -27,12 +27,22 @@ export function setFollowOn(v){followOn=v}
    · followPinRaf 只在需要时运行；停止播放 / 关闭跟随 / 换曲时由 stopFollowPin 收掉。
    ========================================================================= */
 export const FOLLOW_FRAC=4/5;   // 指针触发自动滚动的横向位置（视口比例）
+/* 100+ 小节的长曲（>=64 小节）不逐帧推 scrollLeft：每帧滚 1–2px 在 2 万+ 格子的
+   时间线上会把主线程压到 3–5fps，调度前瞻被吃穿 → 音频断断续续。
+   改为"指针到 4/5 处整页跳一次"：滚动写入从 60 次/秒降到约 0.1 次/秒，
+   两帧之间播放头仍在走、音频完全不受影响，代价只是每 ~8 秒一次跳页。 */
+const LONG_FOLLOW_STEPS=1024;   // 64 小节 × 16 步
 let lastFollowed=-1;
 let followPinRaf=0;
 let followPinOn=false;          // 是否已进入"钉住"阶段
+/* 自跟踪 scrollLeft：pinStep 每帧写 scrollLeft 后**不要回读** —— 读回会强制同步布局，
+   在 100+ 小节/2.7 万节点的工程里实测把主线程压到 3–4fps。用户手动滚动时由
+   stopFollowScroll/重新起播重置一次，见下方 _slKnown。 */
+let _slKnown=false,_sl=0;
 function stopFollowPin(){
   followPinOn=false;
   if(followPinRaf){try{cancelAnimationFrame(followPinRaf)}catch(e){}followPinRaf=0}
+  _slKnown=false;
 }
 function stepXAt(){
   const cw=effStepWidth()||8;
@@ -45,8 +55,9 @@ function pinStep(){
   const tl=document.getElementById('timeline');
   if(!tl){stopFollowPin();return}
   const {cw,labW}=stepXAt();
-  const w=tl.clientWidth||0;
+  const w=viewWidthCached()||0;
   if(!w||!cw){stopFollowPin();return}
+  if(!_slKnown){ _sl=tl.scrollLeft||0; _slKnown=true }
   /* 指针的"连续"位置 —— 从队列队首正向插值。
      推导：Play.uiStep 是**最后一个已被消费**的步（visLoop 里 shift 出来的），
      而 Play.q[0] 正是"下一步（uiStep+1）将要生效"的时刻。所以
@@ -74,8 +85,10 @@ function pinStep(){
   const max=Math.max(0,proj.steps*cw+labW-w);
   /* 用"当前 scrollLeft 下指针相对 4/5 的偏差"来推，而不是直接 x-xAt：
      这样后退（seek 到更早 / 循环回到开头）也能被纠回阈值处，不会让指针悄悄停在阈值左边。 */
-  const target=clamp(x-xAt,0,max);
-  if(Math.abs(target-(tl.scrollLeft||0))>=0.5)tl.scrollLeft=target;
+  /* 必须取整：小数 scrollLeft 会让浏览器放弃合成器滚动、每帧走主线程布局/绘制，
+     100+ 小节时实测从 60fps 掉到 3fps（播放头一帧挪 1px 也救不回来）。 */
+  const target=Math.round(clamp(x-xAt,0,max));
+  if(Math.abs(target-_sl)>=1){ _sl=target; tl.scrollLeft=target }
 }
 function followPinLoop(){
   followPinRaf=0;
@@ -84,6 +97,7 @@ function followPinLoop(){
   followPinRaf=requestAnimationFrame(followPinLoop);
 }
 export function followScroll(step){
+  if(hooks.view && hooks.view.active && hooks.view.active()) return; // 新版时间轴自己跟随
   if(!followOn||step===lastFollowed)return;
   lastFollowed=step;
   if(!VIRTUAL){ // 旧路径：格子全量存在，沿用 scrollIntoView
@@ -99,14 +113,30 @@ export function followScroll(step){
   const tl=document.getElementById('timeline');
   if(!tl)return;
   const {cw,labW}=stepXAt();
-  const w=tl.clientWidth||0;
+  const w=viewWidthCached()||0;
   if(!w||!cw)return;
   const x=labW+step*cw;
   const xAt=labW+w*FOLLOW_FRAC;
+  if(proj.steps>=LONG_FOLLOW_STEPS){
+    /* 绝对不要在每步/每帧读 tl.scrollLeft：那是同步布局读，27k 节点时一次几十毫秒。
+       用自跟踪的 _sl（起播时读一次，之后只写）。 */
+    if(!_slKnown){ _sl=tl.scrollLeft||0; _slKnown=true }
+    const cur=_sl;
+    /* 阈值要相对**当前滚动位置**判断：x 是内容坐标，xAt 是"滚动为 0 时的屏幕坐标" */
+    /* 95%：让指针几乎走到右边缘才跳页 —— 一次跳页在 2 万格工程里约 0.3–1s，
+       所以长曲宁可"整屏跳一次"也不逐帧推（逐帧推 = 每秒 60 次重绘，主线程直接饱和）。 */
+    if(x-cur<w*0.95)return;
+    const jump=Math.round(Math.max(cw*16,w*0.6));
+    const max=Math.max(0,proj.steps*cw+labW-w);
+    const target=Math.round(clamp(cur+jump,0,max));
+    if(target>cur){ _sl=target; _slKnown=true; tl.scrollLeft=target }
+    return;
+  }
   /* 未到阈值：只有**已经从左侧接近**时才不干预（否则会往回跳）。
      已经处于钉住态时即使 x 略小于阈值也继续推进，pinStep 会把位置纠回阈值。 */
   if(x<xAt&&!followPinOn)return;
   followPinOn=true;
+  _slKnown=false;
   /* 进入钉住态后交给 rAF 每帧推进（见 pinStep 注释：只在步号变化时推 = 仍会一跳一跳）。
      这里先立即推一次，避免"越过阈值的那一帧"还没动。 */
   pinStep();
@@ -119,43 +149,48 @@ export function setPlayUI(on){
   $('#stopIco').style.display=on?'block':'none';
   $('#playBtn').title=on?'停止 (空格)':'播放 (空格)';
 }
-/* UI 播放指示（rAF）*/
-let lastGlowStep=-1; // 当前点亮的列；只做增量清除，避免每步全量扫格
+/* UI 播放指示（rAF）
+   -------------------------------------------------------------------------
+   原实现每步给可见列里几十个格子加/删 .playCol：实测 116 小节工程会让主线程
+   只剩 ~8 次/秒，视觉播放头比声音慢 1–4 步（用户说的“对不上谱”）。
+   现在改成**一个绝对定位的播放头光柱**：每一步只改一个元素的 transform，
+   不碰任何格子 class；格子池滚动/复用也完全不需要再校正播放列。
+   ------------------------------------------------------------------------- */
+let lastGlowStep=-1;
+let playheadEl=null;
+function ensurePlayhead(){
+  if(playheadEl&&playheadEl.isConnected)return playheadEl;
+  const inner=document.getElementById('tlInner');
+  if(!inner)return null;
+  playheadEl=document.createElement('div');
+  playheadEl.className='tlPlayhead';
+  playheadEl.setAttribute('aria-hidden','true');
+  inner.appendChild(playheadEl);
+  return playheadEl;
+}
+function placePlayhead(step){
+  const e=ensurePlayhead();
+  if(!e)return;
+  const cw=effStepWidth();
+  if(e._cw!==cw){e.style.width=cw+'px';e._cw=cw}
+  /* 16px 是 .tlInner 左内边距；labW + 5px 与 rulerTemplateFor 的标签列一致 */
+  const x=16+labWidthPx()+5+step*cw;
+  e.style.transform='translate3d('+x+'px,0,0)';
+  e.classList.add('on');
+}
 export function glowStepCells(step){
-  // 更新列高亮：先清除旧列
   if(step===lastGlowStep)return;
-  clearStepGlow();
-  if(!proj._uiCache||proj._uiCache.steps!==proj.steps)return;
-  const cols=proj._uiCache.cols;
-  cols.forEach(c=>{const ce=c[step];if(ce)ce.forEach(e=>e.classList.add('playCol'))});
   lastGlowStep=step;
+  placePlayhead(step);
 }
 export function clearStepGlow(){
-  /* 修复 Bug 2（双播放头）：原来这里用 if(lastGlowStep>=0) 找到"上一次点亮的那一列"来清，
-     但 buildCaches() 重建行池后会调用 resetGlow() 把 lastGlowStep 置 -1，旧列上的 playCol 就永远清不掉了；
-     虚拟窗口复用池里的 DOM 格子时类名会残留 → 新播放再点一格 = 两条播放头。
-     现在不再依赖 lastGlowStep：全量扫一遍缓存里的所有轨道 × 所有列，把残留的 playCol 一律移除。
-     规模只有虚拟窗口那一屏（轨数 × 窗内步数），相对一个十六分音符的间隔开销可忽略。 */
-  const cols=proj._uiCache&&proj._uiCache.cols;
-  if(cols){
-    for(let ti=0;ti<cols.length;ti++){
-      const c=cols[ti];
-      if(!c)continue;
-      for(let s=0;s<c.length;s++){
-        const ce=c[s];
-        if(!ce)continue;
-        for(let k=0;k<ce.length;k++){
-          const e=ce[k];
-          if(e&&e.classList)e.classList.remove('playCol');
-        }
-      }
-    }
-  }
   lastGlowStep=-1;
+  if(playheadEl)playheadEl.classList.remove('on');
 }
 export function updatePos(step){
   UI.posMain.textContent=fmtPos(step,proj.steps);
   updateSeekUI(step);
+  try{ hooks.view?.onStep?.(step) }catch(e){}
 }
 /* UI 播放指示：**只在播放时驱动**（按需 rAF），停着的时候一帧都不跑。
    --------------------------------------------------------------------------
@@ -186,14 +221,27 @@ export function visLoop() {
      "越卡越卡"的正反馈（这也是用户反馈"操作太快也会卡"的一部分成因）。
      现在只取**最后一个到期步**做一次 UI 更新：中间那些步的视觉效果本来也会被同一帧覆盖掉，
      合并后画面完全等价，但 DOM 写入次数从 N 次降到 1 次。 */
-  const now = actx.currentTime;
-  let last = null;
-  while (Play.q.length && Play.q[0].time <= now + 0.004) last = Play.q.shift();
-  if (last) {
-    Play.uiStep = last.step;
-    glowStepCells(last.step); updatePos(last.step); followScroll(last.step);
+  drainPlayUI();
+}
+/* rAF 在低帧率/后台标签会被压到几帧/秒，视觉播放头就会明显落后于声音。
+   再加一个 50ms 的定时器兜底：谁先到谁推进队列，重复调用时 q 已空 → 不写 DOM。
+   这样即使 rAF 只剩 5fps，画面误差也压在 ~50ms 内。 */
+function drainPlayUI(){
+  if(!(Play.playing&&actx))return;
+  const now=actx.currentTime;
+  let last=null;
+  while(Play.q.length&&Play.q[0].time<=now+0.004)last=Play.q.shift();
+  if(last){
+    Play.uiStep=last.step;
+    glowStepCells(last.step);updatePos(last.step);followScroll(last.step);
   }
 }
+let uiTimer=null;
+function ensureUiTimer(){
+  if(uiTimer)return;
+  uiTimer=setInterval(()=>{ if(Play.playing&&actx&&!document.hidden) drainPlayUI(); },50);
+}
+function stopUiTimer(){ if(uiTimer){clearInterval(uiTimer);uiTimer=null} }
 /* ---------- 播放进度条（可拖拽 UI + 标尺同步） ---------- */
 let scrubDragging=false;
 export function fmtSeek(sec){
@@ -292,8 +340,8 @@ export function bindScrubber(){
 }
 
 /* 自注册（STEP 6c 收敛）：timeline.js 经 hooks.seek 反向调用；engine.js 经 playheadHooks 反向调用 */
-export function resetGlow(){ lastGlowStep=-1; }
-/* 当前已点亮的播放列（虚拟窗口重排后据此恢复 playCol 高亮；未点亮返回 -1） */
+export function resetGlow(){ lastGlowStep=-1; if(playheadEl)playheadEl.classList.remove('on'); }
+/* 当前播放列（兼容旧 hooks；未播放返回 -1） */
 export function glowCol(){ return lastGlowStep; }
 /* 点火 / 收火：**所有**进入播放的路径最后都会调 setPlayUI(true)
    （togglePlay 走它、startFromStep 走它），所以把 wakeVis 挂在这里最稳 ——
@@ -302,6 +350,6 @@ export function glowCol(){ return lastGlowStep; }
    反过来，**所有**停止路径（pausePlay / stopPlay / finishSong）都会调 setPlayUI(false)，
    所以自动滚动的 rAF 也在这里收掉 —— 只挂在 setPlayUI 上不会打断滚动中的续期
    （glowStepCells 每步都调 clearStepGlow，不能挂那儿，否则每步重置跟随状态）。 */
-function setPlayUIAndWake(on){ if(on)wakeVis(); else stopFollowScroll(); setPlayUI(on); }
+function setPlayUIAndWake(on){ if(on){_slKnown=false;wakeVis();ensureUiTimer()} else {stopFollowScroll();stopUiTimer()} setPlayUI(on); }
 hooks.seek={updateSeekUI,resetGlow,glowCol};
 Object.assign(playheadHooks,{setPlayUI:setPlayUIAndWake,clearStepGlow,updatePos,glowStepCells,followScroll,visLoop,wakeVis});

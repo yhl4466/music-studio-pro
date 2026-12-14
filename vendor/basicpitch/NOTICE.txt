@@ -1,0 +1,26 @@
+Basic Pitch —— 第三方组件与许可证声明
+================================================================================
+本目录（vendor/basicpitch/）是音频识别后端所需第三方运行时的**原样再分发**，
+不含本项目修改过的代码（本项目的适配代码在 js/transcribe/ 下）。
+
+1) @spotify/basic-pitch 1.0.1（含 ICASSP 2022 模型权重 model/）
+   Copyright 2022 Spotify AB
+   Apache License 2.0 — 全文见 LICENSES/Apache-2.0-basic-pitch.txt
+   来源：https://github.com/spotify/basic-pitch （npm: @spotify/basic-pitch）
+   模型：https://github.com/spotify/basic-pitch/tree/main/basic_pitch/saved_models/icassp_2022
+   许可：与代码同为 Apache-2.0（见该仓库 LICENSE / NOTICE）
+
+2) TensorFlow.js 3.21.0（tfjs、tfjs-core、tfjs-converter、tfjs-backend-cpu）
+   Copyright 2019 Google LLC
+   Apache License 2.0 — 全文见 LICENSES/Apache-2.0-tfjs.txt
+
+3) @tensorflow/tfjs-backend-wasm 3.21.0 与 wasm/*.wasm
+   Copyright 2019 Google LLC
+   Apache License 2.0 — 全文见 LICENSES/Apache-2.0-tfjs-backend-wasm.txt
+
+4) @tonejs/midi 2.0.28（经 @spotify/basic-pitch 间接打包进 worker.js）
+   Copyright 2019 Yotam Mann
+   MIT License — 全文见 LICENSES/MIT-tonejs-midi.md
+
+构建方式见 build.mjs / README.md。worker.js 是本项目用 esbuild 打包的自包含 ESM
+（tfjs + basic-pitch + 本项目的 Worker 适配代码），源码在 js/transcribe/backends/basicpitch.worker.js。

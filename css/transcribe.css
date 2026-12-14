@@ -85,6 +85,22 @@
 .atp-params input[type=range]{width:92px}
 .atp-check{display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
 .atp-check input{accent-color:var(--acc);width:13px;height:13px}
+/* 分离服务地址 + stem 行 */
+.atp-url{
+  width:186px;height:24px;background:var(--ctl-bg);color:var(--txt);border:1px solid var(--hair-2);
+  border-radius:var(--r-xs);font:11px var(--mono);padding:0 6px;
+}
+.atp-stems{display:flex;flex-direction:column;gap:1px;margin-top:8px;border-top:1px solid var(--line)}
+.atp-stemRow{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line2);font-size:11px;color:var(--mut)}
+.atp-stemRow:last-child{border-bottom:0}
+.atp-stemRow .nm{color:var(--txt);font-weight:600}
+.atp-stemRow .db{font:600 10px var(--mono);color:var(--dim);white-space:nowrap}
+.atp-stemRow .sp{flex:1}
+.atp-stemRow select{
+  height:22px;background:var(--ctl-bg);color:var(--txt);border:1px solid var(--hair-2);
+  border-radius:var(--r-xs);font-size:10.5px;padding:0 4px;font-family:inherit;
+}
+.atp-stemRow .btn{padding:2px 7px;font-size:10.5px}
 /* ---------- 进度 ---------- */
 .atp-prog{flex:1;min-width:120px;height:6px;background:var(--ctl-bg2);border-radius:3px;overflow:hidden}
 .atp-progFill{height:100%;width:0%;background:var(--grad);transition:width .12s linear}

@@ -30,6 +30,16 @@ play-anim.cmd
 test/audio-transcribe/fixtures/
 test/audio-transcribe/out/
 
+# 本地音源分离服务（server/separate）
+# · .venv/ 是几百 MB 的 Python 环境；.torch/ 是 Demucs 权重缓存；
+# · jobs/ 是分离结果缓存（按输入哈希）；msp-sep-* 是上传临时目录。
+server/separate/.venv/
+server/separate/.torch/
+server/separate/jobs/
+server/separate/msp-sep-*/
+server/separate/pip-*/
+__pycache__/
+
 # 内部工作文档（放在 docs/ 下便于查看，但**不属于开源仓库内容**）
 # · HANDOFF.md      —— 本机制作进度、待办与机器注意事项（含硬件配置）
 # · B站投放方案.md   —— 宣传片投放策略与第三方调研
@@ -37,4 +47,3 @@ test/audio-transcribe/out/
 # 放在 docs/ 而非根目录，是为了不与产品文档混在一起；文件仍在磁盘上，只是不进版本库。
 docs/HANDOFF.md
 docs/B站投放方案.md
-

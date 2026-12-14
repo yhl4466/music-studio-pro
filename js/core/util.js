@@ -93,7 +93,7 @@ export function grabUI(){
   UI.masterVol=$('#masterVol');UI.masterV=$('#masterV');
   UI.metroBtn=$('#metroBtn');UI.keyInfo=$('#keyInfo');UI.emptyTip=$('#emptyTip');
   UI.aiBtn=$('#aiBtn');UI.sideTabs=$$('.stab');UI.viz=$('#viz');
-  UI.pKeys=$('#pKeys');UI.pianoOctV=$('#pianoOctV');
+  UI.pKeys=$('#pKeys');UI.pianoOctV=$('#pianoOctV');UI.pianoBar=$('#pianoBar');
   UI.humanBtn=$('#humanBtn');UI.randPatchBtn=$('#randPatchBtn');UI.clearSelBtn=$('#clearSelBtn');
   UI.menuBtn=$('#menuBtn');UI.menu=$('#menu');UI.fileIn=$('#fileIn');UI.brandBtn=$('#brandBtn');
 }

@@ -23,7 +23,7 @@ import { structural, paintAll, relabelRows, zoomAround, zoomFitWindow, autoFitZo
 import { setTab, renderInspector, randomizePatch } from './sidebar.js';
 import { openAudioTranscribe } from './transcribe.js';
 import { updateSeekUI, seekToStep, bindScrubber, followOn, setFollowOn } from './seek.js';
-import { renderPiano, sizePianoKeys, alignPianoToTrack, pianoOctMove, onKey, onKeyUp, bindPiano } from './piano.js';
+import { renderPiano, sizePianoKeys, alignPianoToTrack, pianoOctMove, onKey, onKeyUp, bindPiano, togglePiano } from './piano.js';
 
 export function refreshMeterUI(){
   const el=document.getElementById('meterSel');
@@ -113,7 +113,7 @@ function setSideOpen(on,persist){
 }
 
 export function bindTopControls(){
-  const syncBpm=v=>{proj.bpm=v;UI.bpm.value=v;UI.bpmNum.value=v;setPosStatus('BPM '+v,1200);if(A&&A.dl)A.dl.delayTime.value=Math.min(1.5,barSeconds()/2)};
+  const syncBpm=v=>{proj.bpm=v;UI.bpm.value=v;UI.bpmNum.value=v;setPosStatus('BPM '+v,1200);if(A&&A.dl)A.dl.delayTime.value=Math.min(1.5,barSeconds()/2);try{hooks.view?.refresh?.()}catch(e){}};
   UI.bpm.addEventListener('input',()=>syncBpm(+UI.bpm.value));
   UI.bpmNum.addEventListener('change',()=>syncBpm(clamp(+UI.bpmNum.value||100,40,220)));
   const syncSw=()=>{const v=+UI.swing.value;proj.swing=v;UI.swingV.textContent=v+'%'};
@@ -287,6 +287,7 @@ export function bindTopControls(){
   followBtn.addEventListener('click',()=>{
     setFollowOn(!followOn);
     followBtn.classList.toggle('on',followOn);
+    try{ hooks.view?.syncFollow?.() }catch(e){}
     toast(followOn?'播放时自动跟随进度':'已关闭自动跟随（可手动拖进度条）');
   });
   // 时间线滚轮：默认横向滚动；Ctrl/⌘+滚轮 = 缩放
@@ -413,7 +414,8 @@ export function actMenu(act){
     case 'exportWav':exportWavUI();break;
     case 'exportMidi':exportMidiUI();break;
     case 'importMidi':$('#midiFileIn').click();break;
-    case 'transcribe':openAudioTranscribe();break;
+     case 'transcribe':openAudioTranscribe();break;
+     case 'togglePiano':togglePiano();break;
     case 'shareLink':shareLink();break;
     case 'help':showHelp();break;
     case 'clearAll':clearAll();break;
@@ -521,17 +523,32 @@ export function showHelp(){
       ・ <b>${icon('loop')} 循环</b>开=整曲循环；关=单次播放，播完自然淡出收尾。
     </div>
 
-    <div class="h2">② 从音频识别乐谱（新）</div>
+    <div class="h2">② 从音频识别乐谱（Basic Pitch 复音）</div>
     <div class="small" style="line-height:1.9">
       ・ 菜单「<b>音频识别 · 转乐谱</b>」：选一段已有音乐（WAV / MP3 / FLAC / M4A…），<b>全部在本机解码，不上传</b>。<br>
-      ・ 波形上拖动 = 框选片段（只分析这一段）· 点一下 = 定位播放头 · 空格外的播放用面板里的「试听」。<br>
-      ・ 设 音域 / 灵敏度 / 最短音符 → 「开始识别」。识别在<b>后台线程</b>跑，不卡编辑；随时可「停止」。<br>
-      ・ 结果先显示在面板里：拖动音符改音高/起点、拖右边缘改时值、双击空白加音、Delete 删音、可量化/移调/撤销。<br>
-      ・ 满意后选「导入为新音轨」（可量化到网格，也可保留原始时间）→ 音符进入现有钢琴卷帘，<b>Ctrl+Z 可撤销</b>、可保存、可导 MIDI。<br>
-      ・ 只擅长<b>单旋律</b>（人声、钢琴单音、笛子、吉他等）。复音/多乐器混音会不准 —— 这不是 bug，是方法边界，请在结果里手动修。
+      ・ 引擎：<b>Spotify Basic Pitch</b>（复音，和弦/多声部）· WASM 推理 · 后台线程；首次会从本地加载约 3MB 模型与运行时。<br>
+      ・ <b>识别方式</b>三选一，<b>一次点击跑完整条管线</b>（分离 → 下载 → 逐 stem 识别 → 合并多轨，只有一条进度）：<br>
+      　 <b>自动</b>：本机分离服务可用就分轨，不可用就直接识别（并说明原因）；<b>分离后分轨</b>：人声/贝斯/其他各成一条音轨；<b>直接识别</b>：整段混音一条轨。<br>
+      　 分离服务是可选的本地程序（<code>server/separate/</code>，Demucs）；<b>不启动也完全不影响直接识别</b>。<br>
+      ・ <b>准确度</b>：整段混音直接识别会把鼓/贝斯/泛音也转成音符；长曲「自动」默认分离且只识别人声，想快可取消「长曲也分离」。<br>
+      　 识别灵敏度可选「标准 / 降噪 / 灵敏」；结果栏「去杂音」会保守删除重复音与八度泛音（<b>Ctrl+Z 可撤销</b>）。<br>
+      ・ 波形上拖动 = 框选片段（只识别这一段）· 点一下 = 定位播放头 · 面板内可试听原音与识别结果。<br>
+      ・ 结果先显示在面板里：拖音符改音高/起点、拖右边缘改时值、双击空白加音、Delete 删音；可量化/移调/撤销。<br>
+      ・ <b>置信度 / 最短时值 / 音域</b>是"可逆过滤"：只影响显示与导入，原始识别结果不会被删。<br>
+      ・ 导入可选「精确时值（复音）」或「写入网格（可格子编辑）」；导入后是普通音轨，<b>Ctrl+Z 可撤销</b>、可保存、可导 MIDI。<br>
+      ・ 真实钢琴/吉他/贝斯/鼓组/大编制的准确率见 docs/audio-to-score.md 的实测与限制。
     </div>
 
-    <div class="h2">③ 手动编辑（时间线）</div>
+    <div class="h2">③ 手动编辑（新版时间轴，默认）</div>
+    <div class="small" style="line-height:1.9">
+      ・ 默认打开的是<b>时间轴视图</b>：横轴是<b>秒</b>（m:ss），每个音是一条<b>不同长度的音符条</b>，不再是一个个十六分格。<br>
+      ・ <b>拖动音符条</b>=改起点+上下改音高；<b>拖右边缘</b>=改时值；<b>双击空白行</b>=加音；<b>Delete</b>=删除；<b>Shift/框选</b>=多选；<b>Ctrl+C / Ctrl+V</b>=复制粘贴。<br>
+      ・ 工具栏可开 <b>吸附 1/16</b>（默认关：可任意时间/任意时长放置，节奏不受网格限制）、缩放/适配、跟随。<br>
+      ・ 点<b>秒标尺</b>或空白处定位播放头；播放时播放头按音频时间推进，<b>Ctrl+滚轮</b>缩放、<b>Shift+滚轮</b>横向滚动。<br>
+      ・ 顶部<b>切换旧版网格</b>可随时回到原来的小节/格子编辑器（旧版功能全部保留）。<br>
+    </div>
+
+    <div class="h2">③b 旧版网格编辑器（保留，可切回）</div>
     <div class="small" style="line-height:1.9">
       ・ 旋律轨按音阶度数分行（转调自动跟随），鼓组 8 行合成鼓；点行名可试听。<br>
       ・ <span style="color:var(--acc)">左键拖拽</span>画音符（从亮格拖=擦除）· <b>右键</b>打开音符菜单（♯ 升 / ♭ 降 / ♮ 还原 / ✕ 擦除 / ↩ 撤销）· <b>Shift+单击亮音</b>=切重音/普通。<br>
@@ -696,6 +713,7 @@ export function bindExtras(){
     else if(k==='c'||k==='v'){
       const tag=(e.target&&e.target.tagName||'').toLowerCase();
       if(tag==='input'||tag==='select'||tag==='textarea')return; // 文本编辑优先
+      if(hooks.view && hooks.view.active && hooks.view.active()) return; // 新版时间轴自己处理复制/粘贴
       e.preventDefault();
       if(k==='c')copyRegion();else pasteRegion();
     }

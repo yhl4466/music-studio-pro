@@ -13,7 +13,15 @@
 .timeline{flex:1;overflow:auto;position:relative;background:
   linear-gradient(180deg,rgba(var(--txt-rgb),.02),transparent 40%),
   repeating-linear-gradient(0deg,rgba(var(--txt-rgb),.02) 0 1px,transparent 1px 3px);min-height:0}
-.tlInner{padding:8px 16px 12px;min-width:min-content}.emptyTip{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--dim);pointer-events:none;text-align:center}
+ .tlInner{position:relative;padding:8px 16px 12px;min-width:min-content}.emptyTip{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--dim);pointer-events:none;text-align:center}
+/* 播放头光柱：单元素覆盖层。不要退回“每步给几十个 .pc 加类”的写法——
+   实测那会让 116 小节工程的主线程掉到 ~8 次/秒，视觉比声音慢 1–4 步。 */
+.tlPlayhead{position:absolute;left:0;top:8px;bottom:12px;width:8px;pointer-events:none;z-index:1;display:none;
+  background:linear-gradient(90deg,rgba(110,200,255,.035),rgba(110,200,255,.13));
+  border-left:1px solid rgba(120,210,255,.55);border-right:1px solid rgba(120,210,255,.22);
+  will-change:transform;contain:layout paint style}
+.tlPlayhead.on{display:block}
+.pc.playCol{background:transparent}
 /* 空态图标：尺寸与图标本体在 layout.css 的 .emptyTip .big（mask 图标）里 —— 原 font-size:52px 会覆盖
    layout.css 的 font-size:0 把 emoji 放出来，且 drop-shadow 属批 1 已废弃的辉光，故整条移除 */
 .emptyTip b{color:var(--mut);font-size:15px}
@@ -117,7 +125,14 @@
 /* 网格格：底色一律由 --txt-rgb 的半透明罩叠在 --card 上派生 → 浅色主题自动反转。
    （FEAT-V6/T4：原为 color-mix(in srgb,var(--txt) N%, var(--card))，1.2 万格逐格做混色，
      切主题时同步重算 515ms；改成 rgba(var(--txt-rgb),N) 后为零计算。） */
-.pc{height:100%;position:relative;border-right:1px solid var(--grid-line);border-bottom:1px solid var(--grid-line);cursor:crosshair;transition:background-color var(--dur-instant) var(--ease-out)}
+.pc{height:100%;position:relative;border-right:1px solid var(--grid-line);border-bottom:1px solid var(--grid-line);cursor:crosshair;transition:background-color var(--dur-instant) var(--ease-out);contain:content}
+/* contain:content（=layout paint style）是长曲播放/滚动卡顿的关键：
+   时间线是 100+ 小节 × 上百行 = 2.7 万个格子；任何一个格子（播放列高亮、轨道色、选中态）
+   变化都会让浏览器把整片网格重新检查一遍 layout/paint。实测 116 小节工程：
+     · 不加 contain：播放 p90 约 400ms，10 秒里 7.6 秒主线程被占（长任务 15 个）
+     · 加 contain：播放 p50 17ms / p90 23ms，长任务降到约 1.7 秒
+   格子是纯色块 + inset 阴影 + 格内伪元素（♯/♭、细分割线都画在格内），
+   paint containment 不会裁掉任何跨格内容；拖动/选中/悬停的逻辑不变。 */
 .mel .pc{background:rgba(var(--txt-rgb),.03)}
 .mel .pc.beat{background:rgba(var(--txt-rgb),.07)}
 .mel .pc.bar{background:rgba(var(--txt-rgb),.11)}

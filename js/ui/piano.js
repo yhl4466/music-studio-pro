@@ -19,6 +19,52 @@ export const PIANO_B=[1,3,6,8,10,13,15,18,20,22,25,27,30,32,34];
 export const KMAP={a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12,o:13,l:14,p:15,';':16};
 /* 某个 MIDI 的音名（如 60 → C4）：钢琴起点标签与状态回显共用 */
 export function pianoNameOf(midi){return NOTE_NAMES[((midi%12)+12)%12]+(Math.floor(midi/12)-1)}
+/* =========================================================================
+   底部键盘的显示开关（默认隐藏）
+   -------------------------------------------------------------------------
+   104px 高的键盘一直占着垂直空间，长曲/小屏下时间线能少一截；而且它属于"演奏"
+   而不是"看谱"功能。默认关闭，菜单「键盘演奏」可随时打开，偏好记在 localStorage。
+   ========================================================================= */
+const PIANO_PREF='mpPianoOpen';
+export function isPianoOpen(){
+  const bar=UI.pianoBar;
+  return !!(bar&&!bar.classList.contains('hidden'));
+}
+function releasePiano(){
+  Object.keys(pianoHold).forEach(off=>{try{pianoHold[off].kill()}catch(e){}});
+  pianoHold={};
+  Object.keys(heldPiano).forEach(k=>{heldPiano[k]=0});
+  Object.values(pianoKeys).forEach(k=>{if(k&&k.classList)k.classList.remove('down')});
+}
+export function setPianoOpen(open, persist){
+  const bar=UI.pianoBar;
+  if(!bar)return;
+  bar.classList.toggle('hidden',!open);
+  if(open){
+    if(!UI.pKeys.children.length)renderPiano();
+    sizePianoKeys();
+  }else{
+    releasePiano();
+  }
+  if(persist!==false){
+    try{localStorage.setItem(PIANO_PREF,open?'1':'0')}catch(e){}
+  }
+  try{const b=document.querySelector('[data-act=togglePiano]');if(b)b.title=open?'隐藏底部键盘演奏':'显示底部键盘演奏'}catch(e){}
+  /* 高度变了：让时间线重新量视口并做行裁剪（否则底部会留白/滚动高度不对） */
+  try{window.dispatchEvent(new Event('resize'))}catch(e){}
+}
+export function togglePiano(){
+  const open=!isPianoOpen();
+  setPianoOpen(open,true);
+  toast(open?'已显示底部键盘（A–L 演奏，Z/X 切八度）':'已隐藏底部键盘','ok',open?'keys':'check');
+  try{hooks.toolbar?.setPosStatus?.(open?'底部键盘已显示':'底部键盘已隐藏',1400)}catch(e){}
+}
+export function initPianoVisibility(){
+  let v=null;
+  try{v=localStorage.getItem(PIANO_PREF)}catch(e){}
+  /* 默认关闭：只有用户明确开过（存了 '1'）才恢复显示 */
+  setPianoOpen(v==='1',false);
+}
 export let pianoKeys={};
 export let pianoHold={}; // off -> 持续发声句柄
 export function pianoNoteOn(off,vel){
@@ -166,6 +212,8 @@ export function onKey(e){
   /* 原“随机音高试听”从 X 挪到 R（X 已让给八度切换；该快捷键本来就没写进帮助弹窗） */
   if(k==='r'){e.preventDefault();const t=selTrack();if(t&&t.kind==='mel'){const r=Math.floor(Math.random()*trackRows(t));const m=rowMidi(t,r);auditionTrack(t,m,.9)}return}
   if(KMAP[k]!=null&&!e.repeat){
+    /* 键盘隐藏时不发声：A–L 在看不见键盘时突然响会很困惑 */
+    if(!isPianoOpen())return;
     e.preventDefault();
     heldPiano[k]=1;
     const off=KMAP[k];
@@ -183,6 +231,7 @@ export function onKeyUp(e){
   }
 }
 export function bindPiano(){
+  initPianoVisibility();
   $('#pianoOctDown').addEventListener('click',()=>pianoOctMove(-1));
   $('#pianoOctUp').addEventListener('click',()=>pianoOctMove(1));
   const pAlign=document.getElementById('pianoAlign');

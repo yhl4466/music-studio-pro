@@ -1,0 +1,41 @@
+{
+  "name": "basic-pitch-icassp2022",
+  "modelVersion": "1.0.1",
+  "package": "@spotify/basic-pitch@1.0.1",
+  "license": "Apache-2.0",
+  "source": "https://github.com/spotify/basic-pitch",
+  "createdAt": "2026-12-12",
+  "backend": {
+    "tfjs": "3.21.0",
+    "tfjs-backend-wasm": "3.21.0",
+    "bundler": "esbuild 0.24.2"
+  },
+  "files": [
+    {
+      "path": "worker.js",
+      "bytes": 2168402,
+      "sha256": "e7e9283046cbd5178862b05a9ca054a15579363a9701aa97552a426691c5a531"
+    },
+    {
+      "path": "model/model.json",
+      "bytes": 174537,
+      "sha256": "1ed1aaee3409ec1dc098c8b01f430c0911f6fe9412e7af8086750f9e8f302f68"
+    },
+    {
+      "path": "model/group1-shard1of1.bin",
+      "bytes": 742392,
+      "sha256": "b142a95737a52e1e412d5f92e73d8bb80dfe8d04941acc0702f11f4524fb377c"
+    },
+    {
+      "path": "wasm/tfjs-backend-wasm.wasm",
+      "bytes": 275675,
+      "sha256": "3fdde0b7f76782146ed7a5212bca394d1e59e1bfb8768531c72480d6f10aee1f"
+    },
+    {
+      "path": "wasm/tfjs-backend-wasm-simd.wasm",
+      "bytes": 377757,
+      "sha256": "918e97b89039305394e9987088249bacee5ef09111ae9f9384c06bec564e2d7b"
+    }
+  ],
+  "notes": "模型为 Basic Pitch ICASSP 2022（graph-model，TFJS converter 3.13）。运行时通过本地 HTTP 读取（约 0.9MB 模型 + 2.1MB Worker + 0.65MB WASM），之后走浏览器缓存；不会上传用户音频。"
+}

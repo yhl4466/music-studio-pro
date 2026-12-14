@@ -12,6 +12,7 @@ import { beginEdit, commitEdit, refreshUndoUI, markDirtyUI, loadAutosave, instal
 import { loadShareFromHash } from './io/share.js';
 import { bindVizLink } from './ui/vizlink.js';
 import { bindSponsor } from './ui/sponsor.js';
+import { initDaw } from './ui/daw.js';
 
 /* 顶层错误上报（原 index.html 顶层） */
 window.addEventListener('error',e=>showErr(e.message||'未知错误'));
@@ -74,6 +75,7 @@ async function boot(){
   bindVizLink();
   bindSponsor();      // 未配置 <meta name="afdian-url"> 时自动不插入任何 DOM
   renderPiano();
+  initDaw();          // 新版时间轴（默认）：注册 hooks.view/绑定交互；旧网格 DOM 切回时再建
   const demo=(location.hash==='#demo'); // #demo：跳过存档/分享链接，强制载入示例工程
   let had=false,shared=false;
   if(demo){setProj(demoProject());proj.steps=32;had=true}
@@ -84,6 +86,8 @@ async function boot(){
     if(!had){setProj(demoProject());proj.steps=32}
   }
   syncAllUI();
+  /* 让“正在载入工程…”先绘出一帧，再做可能几秒的同步建 DOM（100+ 小节存档尤其明显） */
+  await new Promise(r=>requestAnimationFrame(()=>r()));
   structural(true);
   relabelRows(); // 行名刷新：原版漏调用 relabelRows，首次 boot 后左侧音名可能残留旧调式
   renderInspector();
@@ -110,4 +114,17 @@ async function boot(){
   try{ autosaveNow({keep:true}) }catch(e){}
 }
 
-boot();
+function finishBoot(){
+  window.__bootOk = true;
+  try{ clearTimeout(window.__bootWatch) }catch(e){}
+  const o=document.getElementById('bootOverlay'); if(o) o.hidden=true;
+  const f=document.getElementById('bootFail'); if(f) f.hidden=true;
+}
+boot().then(finishBoot).catch(err=>{
+  const o=document.getElementById('bootOverlay'); if(o) o.hidden=true;
+  const f=document.getElementById('bootFail'); if(f) f.hidden=false;
+  const m=document.getElementById('bootFailMsg');
+  if(m) m.textContent=(err&&err.stack)?String(err.stack).slice(0,1500):String(err);
+  try{ console.error('[boot]',err) }catch(e){}
+  try{ showErr('启动失败：'+(err&&err.message||err)) }catch(e){}
+});

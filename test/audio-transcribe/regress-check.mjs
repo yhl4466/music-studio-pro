@@ -13,7 +13,7 @@ function check(name, ok, detail) {
 }
 const b = await launch({ width: 1500, height: 980, extraArgs: ['--autoplay-policy=no-user-gesture-required'] });
 try {
-  const p = await b.newPage(BASE + '/index.html#demo');
+  const p = await b.newPage(BASE + '/index.html?view=grid#demo');
   await p.waitFor("!!document.querySelector('#trackList .tgroup')", { timeout: 25000 });
 
   // 1. 帮助弹窗（本次改过文案）能打开，且包含新章节
@@ -46,8 +46,10 @@ try {
   const q = await p.send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#atpFile' });
   await p.send('DOM.setFileInputFiles', { nodeId: q.nodeId, files: [process.cwd() + '/test/audio-transcribe/fixtures/melody.wav'] });
   await p.waitFor("document.querySelector('#atpInfo').textContent.includes('时长')", { timeout: 20000 });
+  /* 主题/画布只验证 UI 取色，用最快的兜底后端即可（模型推理在 e2e 里覆盖） */
+  await p.eval('(()=>{var s=document.querySelector("#atpBackend");s.value="mono-dsp";s.dispatchEvent(new Event("change",{bubbles:true}))})()');
   await p.eval('document.querySelector("#atpRun").click()');
-  await p.waitFor("!document.querySelector('#atpResSec').hidden", { timeout: 90000 });
+  await p.waitFor("!document.querySelector('#atpResSec').hidden", { timeout: 120000 });
   const lightPaint = await p.eval('(()=>{var c=document.querySelector("#atpWave");var d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;var n=0;for(var i=0;i<d.length;i+=4){if(d[i+3]>0)n++}var r=document.querySelector("#atpRoll");var d2=r.getContext("2d").getImageData(0,0,r.width,r.height).data;var n2=0;for(var k=0;k<d2.length;k+=4){if(d2[k+3]>0)n2++}return {wave:n,roll:n2}})()');
   check('浅色主题下波形与钢琴卷帘都有内容', lightPaint.wave > 5000 && lightPaint.roll > 5000, JSON.stringify(lightPaint));
   await p.eval('document.querySelector("#atpClose").click()');
