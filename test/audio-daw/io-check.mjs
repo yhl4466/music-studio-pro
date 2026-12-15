@@ -100,6 +100,22 @@ try {
   /* 分享链接往返 */
   const share = JSON.parse(await p.eval(`(async()=>{const SH=await import('/js/io/share.js'),S=await import('/js/core/state.js');const h=await SH.buildShareHash();const before=S.proj.tracks.reduce((a,t)=>a+t.notes.length,0);location.hash=h.hash;const ok=await SH.loadShareFromHash();const after=S.proj.tracks.reduce((a,t)=>a+t.notes.length,0);return JSON.stringify({ok,codec:h.codec,kb:+h.kb.toFixed(1),before,after,schema:S.proj.schema,name:S.proj.name})})()`));
   check('分享链接编码 → 解码还原工程', share.ok && share.schema===2 && share.before===3 && share.after===3 && share.name==='IO 测试', JSON.stringify(share));
+  /* 作品库：侧栏「保存当前工程」（此前 uid 未导入会报 uid is not defined） */
+  const lib = JSON.parse(await p.eval(`(async()=>{
+    const ST=await import('/js/core/storage.js');
+    document.querySelector('.stab[data-tab="lib"]').click();
+    await new Promise(r=>setTimeout(r,200));
+    const body=document.getElementById('sideBody');
+    const btn=body ? Array.from(body.querySelectorAll('button')).find(b=>/保存当前工程/.test(b.textContent)) : null;
+    const before=ST.libRead().length;
+    if(btn) btn.click();
+    await new Promise(r=>setTimeout(r,250));
+    const list=ST.libRead();
+    const top=list[0];
+    let schema=null; try{ schema=top ? JSON.parse(top.data).schema : null; }catch(e){}
+    return JSON.stringify({before, after:list.length, name:top && top.name, hasId:!!(top && top.id), schema, toast:document.getElementById('toasts').textContent.slice(-140), btn:!!btn});
+  })()`));
+  check('作品库「保存当前工程」不再报 uid 未定义', lib.btn===true && lib.after===lib.before+1 && lib.hasId && lib.schema===2 && lib.name==='IO 测试' && !/保存失败/.test(lib.toast), JSON.stringify(lib));
   /* 新模型修复：长工程声部上限 & 节拍器独立排程 */
   const fixes = JSON.parse(await p.eval(`(async()=>{const SY=await import('/js/audio/synth.js'),E=await import('/js/audio/engine.js');const many=Array.from({length:1024},()=>({start:0,dur:.1,pitch:60,vel:.8}));return JSON.stringify({longDur:SY.voiceLimit({duration:200,tracks:[]}),short:SY.voiceLimit({duration:20,tracks:[]}),manyNotes:SY.voiceLimit({duration:20,tracks:[{notes:many}]}),fewNotes:SY.voiceLimit({duration:20,tracks:[{notes:many.slice(0,20)}]}),metro1:E.nextMetroBeats(0,0,1.3,.5),metro2:E.nextMetroBeats(0,.3,1.0,.5)})})()`));
   check('长工程声部上限按 duration≥120s 或 notes≥1024 触发 64', fixes.longDur===64 && fixes.short===48 && fixes.manyNotes===64 && fixes.fewNotes===48, JSON.stringify(fixes));

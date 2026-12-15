@@ -133,7 +133,7 @@ export function importEventIR(ir, opts){
     if (target.kind === 'drum' && !sourceDrum) throw new Error('不能把旋律识别结果导入鼓组轨；请选择旋律轨或新建鼓组轨');
     if (target.kind !== 'drum' && sourceDrum) throw new Error('鼓组识别结果只能导入鼓组轨；请选择鼓组轨或追加新音轨');
   }
-  const built = targetMode === 'new'
+  const built = targetMode !== 'merge'
     ? ir.tracks.filter(t => t.events && t.events.length).map((t) => buildTrackFromIR(t, {
         bpm, role: t.role || o.role || 'lead', dedupe: true,
         name: (ir.tracks.length > 1 && t.name) ? (o.name ? o.name + ' · ' + t.name : t.name) : o.name,
@@ -143,6 +143,7 @@ export function importEventIR(ir, opts){
   beginEdit();
   const prev = { sel: proj.sel, bpm: proj.bpm, duration: proj.duration };
   const snapshot = target ? { notes: target.notes.slice(), name: target.name } : null;
+  const replacePrevTracks = targetMode === 'replace' ? proj.tracks.slice() : null;
   const added = [];
   try{
     if (applyBpm) proj.bpm = bpm;
@@ -155,9 +156,19 @@ export function importEventIR(ir, opts){
         precNotes: built.reduce((a, b) => a + b.placed, 0),
         skipped: built.reduce((a, b) => a + b.skipped, 0), outOfRange: 0,
       };
+    } else if (targetMode === 'replace'){
+      /* 替换 = 移除目标旧轨，插入新的识别音轨（不再把识别音符写进旧轨） */
+      const newTracks = built.map(b => b.track);
+      proj.tracks.splice(targetIdx, 1, ...newTracks);
+      for (const t of newTracks) added.push(t);
+      proj.sel = Math.min(targetIdx, proj.tracks.length - 1);
+      result = {
+        placed: built.reduce((a, b) => a + b.placed, 0), gridNotes: 0,
+        precNotes: built.reduce((a, b) => a + b.placed, 0),
+        skipped: built.reduce((a, b) => a + b.skipped, 0), outOfRange: 0,
+      };
     } else {
       const events = ir.tracks[0].events;
-      if (targetMode === 'replace'){ target.notes = []; }
       result = writeEventsToTrack(target, events, { bpm, clear: false, dedupe: targetMode === 'merge', drum: target.kind === 'drum' });
       proj.sel = targetIdx;
     }
@@ -170,7 +181,12 @@ export function importEventIR(ir, opts){
     return Object.assign({ ok: true, targetMode, targetIndex: targetIdx, tracks: added, steps: pv.steps, bars: pv.bars, bpmApplied: applyBpm ? bpm : (proj.bpm || 120), truncated: pv.truncated, representation: 'exact', grid: o.grid || '1/16' }, result);
   }catch(e){
     proj.sel = prev.sel; proj.bpm = prev.bpm; proj.duration = prev.duration;
-    for (const t of added){ const i = proj.tracks.indexOf(t); if (i >= 0) proj.tracks.splice(i, 1); }
+    if (replacePrevTracks){
+      proj.tracks.length = 0;
+      for (const t of replacePrevTracks) proj.tracks.push(t);
+    } else {
+      for (const t of added){ const i = proj.tracks.indexOf(t); if (i >= 0) proj.tracks.splice(i, 1); }
+    }
     if (target && snapshot){ target.notes = snapshot.notes; target.name = snapshot.name; }
     setPendingPre(null);
     throw e;

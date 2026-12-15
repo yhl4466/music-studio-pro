@@ -1,6 +1,6 @@
 /* [sidebar.js] source: Pro.html 3397-3419, 3429-3612, 4366-4369, 4386-4457, 4624-4703
    （侧栏切换 / AI 面板 / 轨道·混音面板 / 作品库；toolbar 侧函数经 hooks.toolbar 回调） */
-import { proj, uiTab, setUiTab, selTrack, meterN, meterD, actx, A } from '../core/state.js';
+import { proj, uiTab, setUiTab, selTrack, meterN, meterD, actx, A, uid } from '../core/state.js';
 import { ROLES, ENGINE_NAMES, ENGINE_DEF, ROLE_VOL, KIT, KEY_NAMES, SCALES, SCALE_NAMES, noteNameOf, keyBaseMidi } from '../core/theory.js';
 import { $, $$, el, clamp, ri, rf, chance, pick, toast, icon, UI, hooks } from '../core/util.js';
 import { KIT_COLORS, drumVoice } from '../audio/drum.js';

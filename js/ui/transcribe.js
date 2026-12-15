@@ -194,7 +194,7 @@ function buildDom(){
           '<label>网格 <select id="atpGrid">' + gridOpts + '</select></label>' +
           '<label>量化强度 <input type="range" id="atpStrength" min="0" max="100" step="5" value="100"><span class="v" id="atpStrengthV">100%</span></label>' +
           '<label class="atp-check"><input type="checkbox" id="atpApplyBpm" checked> 应用 BPM</label>' +
-          '<label>导入方式 <select id="atpTargetMode"><option value="new">追加为新音轨</option><option value="replace">替换目标音轨</option><option value="merge">合并到目标音轨</option></select></label>' +
+          '<label>导入方式 <select id="atpTargetMode"><option value="new">追加为新音轨</option><option value="replace">清除目标旧轨，替换为新识别轨</option><option value="merge">合并到目标音轨</option></select></label>' +
           '<label id="atpTargetWrap" style="display:none">目标 <select id="atpTargetTrack"></select></label>' +
         '</div>' +
       '</div>' +
@@ -1246,7 +1246,7 @@ function updateResultUI(){
   if (pv){
     info = '将导入 ' + shown + ' 个' + (drumOnly ? '鼓点（鼓组轨）' : '音') + ' · 约 ' + pv.bars + ' 小节' + ((pv.maxEnd || 0) > (+proj.duration || 0) + 0.01 ? ('（曲长扩展到 ' + pv.bars + ' 小节）') : '');
     if (pv.truncated) info += ' · ⚠ 超出曲长上限，尾部会被截断';
-    if (targetMode() === 'replace' && pv.targetName) info += ' · ⚠ 将替换「' + pv.targetName + '」的 ' + pv.willReplace + ' 个音符';
+    if (targetMode() === 'replace' && pv.targetName) info += ' · ⚠ 将清除「' + pv.targetName + '」原音轨并插入新的识别音轨';
     if (targetMode() === 'merge' && pv.targetName) info += ' · 合并进「' + pv.targetName + '」（保留其 ' + pv.existingNotes + ' 个音）';
   }
   E.atpImpInfo.textContent = info;
@@ -1263,6 +1263,8 @@ function doImport(){
   let ir = filterIR(S.ir, S.filters);
   if (mode !== 'exact') ir = quantizeIR(ir, { bpm: S.els.atpApplyBpm.checked ? bpm : (proj.bpm || 120), grid, strength: S.quantize.strength });
   const name = '识别 · ' + ((S.decoded && S.decoded.file && S.decoded.file.name) || '音频').replace(/\.[a-z0-9]+$/i, '').slice(0, 18);
+  const oldTarget = tm !== 'new' && targetIndex() >= 0 ? proj.tracks[targetIndex()] : null;
+  const targetName = oldTarget ? ('「' + oldTarget.name + '」') : '';
   try{
     const r = importEventIR(ir, {
       bpm, applyBpm: !!S.els.atpApplyBpm.checked,
@@ -1270,9 +1272,8 @@ function doImport(){
       grid, role: S.els.atpRole.value, name,
       targetMode: tm, targetIndex: targetIndex()
     });
-    const targetName = tm !== 'new' && proj.tracks[r.targetIndex] ? ('「' + proj.tracks[r.targetIndex].name + '」') : '';
     const unit = drumOnly ? '个鼓点' : '个音';
-    let msg = tm === 'replace' ? ('已替换音轨' + targetName + '：' + r.placed + ' ' + unit)
+    let msg = tm === 'replace' ? ('已清除音轨' + targetName + ' 并替换为新识别音轨：' + r.placed + ' ' + unit)
       : tm === 'merge' ? ('已合并进' + targetName + '：+' + r.placed + ' ' + unit + (r.outOfRange ? '，' + r.outOfRange + ' 个越界跳过' : ''))
       : ('已追加 ' + r.tracks.length + ' 条音轨 / ' + r.placed + ' ' + unit);
     if (r.precNotes) msg += '（' + r.precNotes + ' 个时间' + (drumOnly ? '鼓点' : '音符') + '）';

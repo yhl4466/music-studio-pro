@@ -60,7 +60,8 @@ try {
     const addedInfo = { n0, n1: S.proj.tracks.length, kind: added.kind, role: added.role, name: added.name, notes: added.notes.length, pitches: added.notes.map(x => x.pitch), kit: added.notes.map(x => N.drumKitForMidi(x.pitch)) };
     const beforeReplace = added.notes.length;
     const rep = IM.importEventIR(ir, { bpm: 120, applyBpm: false, targetMode: 'replace', targetIndex: S.proj.tracks.length-1 });
-    const afterReplace = { placed: rep.placed, notes: added.notes.length, kind: added.kind, notes2: S.proj.tracks[S.proj.tracks.length-1].notes.length };
+    const repTrack = S.proj.tracks[S.proj.tracks.length-1];
+    const afterReplace = { placed: rep.placed, notes: repTrack.notes.length, kind: repTrack.kind, role: repTrack.role, name: repTrack.name, isNew: repTrack !== added, oldGone: !S.proj.tracks.includes(added), tracks: S.proj.tracks.length };
     P.doUndo(); await new Promise(r => setTimeout(r, 100));
     const ti = S.proj.tracks.length - 1;
     const beforeMerge = S.proj.tracks[ti].notes.length;
@@ -90,7 +91,8 @@ try {
   check('专用鼓组识别：kick/snare/hats/crash/tom 均识别', ds.count >= 6 && ds.hasKick && ds.hasSnare && ds.hasHhc && ds.hasHho && ds.hasCrash && ds.hasTom && ds.instrumental === 'drums', JSON.stringify(ds));
   check('4 分钟鼓型识别产出大量鼓点（不是只有几个音）', out.longDrum.count > 500 && out.longDrum.ms < 8000 && out.longDrum.lastT > 200, JSON.stringify(out.longDrum));
   check('鼓组识别导入为鼓组轨（kind/role=drum、鼓音色映射）', out.addedInfo.n1 === out.addedInfo.n0 + 1 && out.addedInfo.kind === 'drum' && out.addedInfo.role === 'drum' && out.addedInfo.notes === ds.count && /鼓组/.test(out.addedInfo.name) && out.addedInfo.pitches.every(p => out.addedInfo.kit.length > 0 && [36,38,39,42,46,45,37,49].includes(p)), JSON.stringify(out.addedInfo));
-  check('鼓组识别结果可替换/合并到已有鼓组轨', out.afterReplace.notes === out.beforeReplace && out.afterReplace.kind === 'drum' && out.afterMerge.placed === 2 && out.afterMerge.after === out.afterMerge.before + 2 && out.afterMerge.kind === 'drum', JSON.stringify({afterReplace:out.afterReplace, before:out.beforeReplace, afterMerge:out.afterMerge}));
+  check('鼓组识别“替换”=清除旧轨并插入新的识别轨', out.afterReplace.notes === ds.count && out.afterReplace.isNew && out.afterReplace.oldGone && out.afterReplace.tracks === out.addedInfo.n1 && out.afterReplace.kind === 'drum' && /鼓组/.test(out.afterReplace.name), JSON.stringify({afterReplace:out.afterReplace, before:out.beforeReplace, mergedWithOld:out.beforeReplace}));
+  check('鼓组识别结果可合并到已有鼓组轨', out.afterMerge.placed === 2 && out.afterMerge.after === out.afterMerge.before + 2 && out.afterMerge.kind === 'drum', JSON.stringify(out.afterMerge));
   check('旋律识别结果不能误写进鼓组轨', /鼓组/.test(out.melodyReject), out.melodyReject);
   if (out.pipeInfo.skipped) console.log('SKIP 管线测试：分离桩服务 8791 未启动');
   else check('分离 drums stem 走专用打击乐识别并导入鼓组轨', out.pipeInfo.mode === 'separate' && out.pipeInfo.instr === 'drums' && out.pipeInfo.role === 'drum' && out.pipeInfo.events > 5 && out.pipeInfo.addedKind === 'drum' && out.pipeInfo.addedRole === 'drum' && out.pipeInfo.addedNotes === out.pipeInfo.events && out.pipeInfo.nAfter === out.pipeInfo.nBefore + 1, JSON.stringify(out.pipeInfo));

@@ -52,7 +52,7 @@ decoded.samples ┤                                     ├─► Event IR ─�
   直接输出底鼓/军鼓/拍手/闭镲/开镲/通鼓/边击/吊镲事件（pitch = 标准鼓 MIDI，extra.kit = 乐器 id）；
 - 角色映射：vocals→lead、bass→bass、other→pad、drums→drum；
 - `buildMergedIR` 把 role/instrument/sourceRole 写进 IR 轨；`io/eventimport.js` 按轨识别鼓组，
-  导入为 `kind:'drum'` 鼓组轨（可选追加/替换/合并鼓组轨），旋律结果不允许误写进鼓组轨，
+  导入为 `kind:'drum'` 鼓组轨（追加/合并到鼓组轨；替换 = 移除目标旧轨并插入新的识别轨），旋律结果不允许误写进鼓组轨，
   单轨仍用面板选择的 role（面板角色含「鼓组 Drum」，直接识别时也可选择鼓组映射）。
 
 ## 3. 服务端改动
