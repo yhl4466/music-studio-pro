@@ -1,7 +1,7 @@
 /* [io/eventimport.js] Event IR → 时间音符（schema v2 notes），识别系统唯一写入口。
    `new / replace / merge` 三种方式；时间直接是秒，不再落 pat/prec。 */
 import { proj } from '../core/state.js';
-import { newDawTrack, newNote, ensureProjectDuration, MAX_DURATION } from '../core/daw-state.js';
+import { newDawTrack, newNote, ensureProjectDuration, MAX_DURATION, DRUM_KIT_MIDI, drumKitIndexForMidi } from '../core/daw-state.js';
 import { hooks } from '../core/util.js';
 import { beginEdit, commitEdit, markDirtyUI, setPendingPre } from './project.js';
 import { rebuildEvents } from '../audio/engine.js';
@@ -23,9 +23,17 @@ export function planTrackRange(events, opts){
 }
 export function findRowWithAcc(){ return { row: 0, acc: 0, dist: 0 }; }
 export function countTrackNotes(t){ return t && Array.isArray(t.notes) ? t.notes.length : 0; }
+/* 识别结果里的鼓组轨：分离 drums stem 的专用识别，或用户在角色里选了“鼓组” */
+export function isDrumIRTrack(irTrack, opts){
+  if (!irTrack) return false;
+  if (irTrack.instrument === 'drums' || irTrack.kind === 'drum' || irTrack.role === 'drum' || irTrack.sourceRole === 'drums') return true;
+  if (opts && opts.role === 'drum') return true;
+  return false;
+}
 function eventNotes(events, opts){
   const out = [];
   const o = opts || {};
+  const drum = !!o.drum;
   let skipped = 0, maxEnd = 0;
   for (const e of (events || [])){
     if (!e) { skipped++; continue; }
@@ -33,10 +41,12 @@ function eventNotes(events, opts){
     if (!isFinite(onset) || !isFinite(offset) || !(offset > onset)){ skipped++; continue; }
     const pitch = Math.round(+e.pitch);
     if (!isFinite(pitch) || pitch < 0 || pitch > 127){ skipped++; continue; }
+    /* 鼓组：无论识别事件给的是标准鼓 MIDI 还是任意音高，都落到 KIT 的 8 种打击乐器之一 */
+    const outPitch = drum ? DRUM_KIT_MIDI[drumKitIndexForMidi(pitch)] : pitch;
     let vel = e.velocity != null ? (+e.velocity > 1.5 ? +e.velocity / 127 : +e.velocity) : 0.8;
     if (!isFinite(vel)) vel = 0.8;
     const st = Math.max(0, onset), du = Math.max(0.02, offset - onset);
-    out.push(newNote({ start: st, dur: du, pitch, vel }));
+    out.push(newNote({ start: st, dur: du, pitch: outPitch, vel }));
     maxEnd = Math.max(maxEnd, st + du);
   }
   return { notes: out, placed: out.length, skipped, maxEnd };
@@ -48,7 +58,8 @@ export function writeEventsToTrack(track, events, opts){
   if (!track) return { placed: 0, gridNotes: 0, precNotes: 0, skipped: 0, outOfRange: 0, maxStep: 0 };
   if (!Array.isArray(track.notes)) track.notes = [];
   if (o.clear) track.notes.length = 0;
-  const r = eventNotes(events, o);
+  const drum = o.drum != null ? !!o.drum : track.kind === 'drum';
+  const r = eventNotes(events, Object.assign({}, o, { drum }));
   const bpm = Math.max(20, o.bpm || proj.bpm || 120);
   let placed = 0;
   const seen = new Set(o.dedupe ? track.notes.map(n => Math.round(n.start * 1000) + '|' + n.pitch) : []);
@@ -66,10 +77,12 @@ export function writeEventsToTrack(track, events, opts){
 export function buildTrackFromIR(irTrack, opts){
   const o = opts || {};
   const events = (irTrack.events || []).slice().sort((a, b) => a.onset - b.onset || a.pitch - b.pitch);
-  const t = newDawTrack('mel', o.role || irTrack.role || 'lead', {
-    name: o.name || (irTrack.name ? '识别 · ' + irTrack.name : '音频识别 · 旋律'),
-  });
-  const r = writeEventsToTrack(t, events, o);
+  const drum = o.drum === true || isDrumIRTrack(irTrack, o);
+  const fallback = drum ? '鼓组' : (irTrack.name ? '识别 · ' + irTrack.name : '音频识别 · 旋律');
+  let name = o.name || fallback;
+  if (drum && !/鼓组|drum/i.test(name)) name += ' · 鼓组';
+  const t = newDawTrack(drum ? 'drum' : 'mel', drum ? 'drum' : (o.role || irTrack.role || 'lead'), { name });
+  const r = writeEventsToTrack(t, events, Object.assign({}, o, { drum }));
   return { track: t, range: planTrackRange(events, o), ...r };
 }
 
@@ -98,6 +111,7 @@ export function previewImportIR(ir, opts){
     targetMode, targetIndex: ti, targetName: target ? target.name : '',
     existingNotes: target ? countTrackNotes(target) : 0,
     willReplace: targetMode === 'replace' && target ? countTrackNotes(target) : 0,
+    sourceDrum: !!(ir && ir.tracks && ir.tracks.length === 1 && isDrumIRTrack(ir.tracks[0], o)),
     multiTrack: ir.tracks.length > 1, ...pv,
   };
 }
@@ -115,7 +129,9 @@ export function importEventIR(ir, opts){
     targetIdx = o.targetIndex != null ? Math.round(o.targetIndex) : -1;
     target = proj.tracks[targetIdx] || null;
     if (!target) throw new Error('目标音轨不存在（可能已被删除）');
-    if (target.kind === 'drum') throw new Error('不能把识别结果导入鼓组轨；请选择旋律轨');
+    const sourceDrum = isDrumIRTrack(ir.tracks[0], o);
+    if (target.kind === 'drum' && !sourceDrum) throw new Error('不能把旋律识别结果导入鼓组轨；请选择旋律轨或新建鼓组轨');
+    if (target.kind !== 'drum' && sourceDrum) throw new Error('鼓组识别结果只能导入鼓组轨；请选择鼓组轨或追加新音轨');
   }
   const built = targetMode === 'new'
     ? ir.tracks.filter(t => t.events && t.events.length).map((t) => buildTrackFromIR(t, {
@@ -142,7 +158,7 @@ export function importEventIR(ir, opts){
     } else {
       const events = ir.tracks[0].events;
       if (targetMode === 'replace'){ target.notes = []; }
-      result = writeEventsToTrack(target, events, { bpm, clear: false, dedupe: targetMode === 'merge' });
+      result = writeEventsToTrack(target, events, { bpm, clear: false, dedupe: targetMode === 'merge', drum: target.kind === 'drum' });
       proj.sel = targetIdx;
     }
     ensureProjectDuration(proj, pv.maxEnd + 0.25);

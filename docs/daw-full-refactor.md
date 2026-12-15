@@ -100,6 +100,23 @@ proj = {
   - 额外手工探针：旧网格工程迁移、分享链接往返、可视化页移交渲染（预渲染 22.4 秒 / 96 音符）、AI 在空工程上作曲、MIDI 导入、撤销恢复。
 - **说明**：旧网格测试改为新 DAW 断言；`?view=grid` 已移除；`css/timeline.css` 仍保留共享外壳样式（stageTop/topbar/hchip 等），不含运行时网格逻辑。
 
+## 9. 第三轮：鼓组识别适配 + 长曲播放性能（2026-12-15）
+
+- **识别鼓组**：新增 `js/transcribe/drums.js`（瞬态 onset + 低/中/高频段 + 尾音衰减分类），
+  分离出的 drums stem 不再交给 Basic Pitch，而是输出 8 种 KIT 打击乐事件（标准鼓 MIDI + extra.kit）；
+  `separate.js` 默认 drums role=drum；`pipeline.js` 按 `st.id/instrument === drums` 分派专用识别。
+- **导入鼓组**：`io/eventimport.js` 支持鼓组 IR：`kind:'drum'` 鼓组轨、pitch 就近映射 `DRUM_KIT_MIDI`、
+  追加/替换/合并鼓组轨、拒绝旋律结果误写鼓组；识别面板按结果类型列出鼓组/旋律目标，
+  角色下拉增加「鼓组 Drum」，统计/提示/导入 toast 用「鼓点」。
+- **长曲播放性能**：
+  - DAW 静态层缓存到离屏 canvas，播放时每 tick 只贴静态层并重画播放头（不再每 25ms 重新遍历/绘制 4000+ 音符）；
+  - 编排/钢琴卷帘绘制改为直接遍历每轨 `info.notes`（原先是 O(轨数×全部事件)）；
+  - `seek.js` 只在显示值变化时写 posMain / 进度条 / 时长 DOM；
+  - 主题切换时重绘缓存静态层；滚轮/缩放/选择等交互仍走完整重绘。
+- **新增测试**：
+  - `test/audio-daw/recognition-drum-check.mjs`：7/7（合成鼓 6 类识别、4 分钟鼓型 956 个鼓点、鼓组轨导入/替换/合并、旋律拒写鼓组、桩服务 drums stem 管线）；
+  - `test/audio-daw/perf-check.mjs`：4/4（4 分钟 4180 音符工程逐帧播放头 0.04ms；真实播放 p95 40ms、无长任务）。
+
 ## 8. 二轮修复（2026-12-15）
 
 - **MIDI 导出时值**：`notesOfTrack(t, ti, ppq)` 的第三参数统一为每四分音符 tick 数（PPQ）。

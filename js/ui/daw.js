@@ -6,11 +6,11 @@ import { Play, rebuildEvents, seekToTime } from '../audio/engine.js';
 import { followOn, setFollowOn, updatePos } from './seek.js';
 import { beginEdit, commitEdit, markDirtyUI } from '../io/project.js';
 import { buildDawModel, pianoRange, midiName, snapTime, beatSec } from '../daw/model.js';
-import { drawDaw, leftWidth, RULER_H, LANE_H, LANE_GAP, VEL_H, pianoRowHeight } from '../daw/render.js';
+import { drawDawStatic, drawDawPlayhead, leftWidth, RULER_H, LANE_H, LANE_GAP, VEL_H, pianoRowHeight } from '../daw/render.js';
 import { bindDawInteractions } from '../daw/interact.js';
 
 let inited = false, els = null, interact = null, model = null;
-let lastInfoAt = 0;
+let staticCanvas = null;
 const view = {
   mode: 'arrange', pps: 60, scrollX: 0, scrollY: 0, selection: new Set(), snap: 'off',
   marquee: null, curTime: 0, fitted: false, clipboard: [],
@@ -45,7 +45,21 @@ function updateSpacer(){
 }
 function draw(){
   if (!els || !model) return;
-  try{ drawDaw(els.canvas, model, view, { playTime: view.curTime }); }catch(e){ console.error('[daw] draw', e); }
+  try{
+    const W = Math.max(1, Math.floor(els.canvas.clientWidth || 0)), H = Math.max(1, Math.floor(els.canvas.clientHeight || 0));
+    const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    if (!staticCanvas) staticCanvas = document.createElement('canvas');
+    drawDawStatic(staticCanvas, model, view, W, H, dpr);
+    drawDawPlayhead(els.canvas, staticCanvas, view, view.curTime);
+  }catch(e){ console.error('[daw] draw', e); }
+}
+/* 播放/拖动播放头时只重贴静态层 + 重画播放头；不重新遍历几千个音符 */
+function drawTimeOnly(){
+  if (!els || !model) return;
+  const W = Math.max(1, Math.floor(els.canvas.clientWidth || 0)), H = Math.max(1, Math.floor(els.canvas.clientHeight || 0));
+  const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+  if (!staticCanvas || staticCanvas.width !== Math.round(W * dpr) || staticCanvas.height !== Math.round(H * dpr)){ draw(); return; }
+  try{ drawDawPlayhead(els.canvas, staticCanvas, view, view.curTime); }catch(e){}
 }
 function fit(){
   if (!els || !model) return;
@@ -128,16 +142,15 @@ function refresh(full){
 }
 function onTime(t){
   view.curTime = Math.max(0, +t || 0);
+  let scrolled = false;
   if (followOn && els && model){
     const w = Math.max(1, (els.stage.clientWidth || 0) - leftWidth(view));
     if (w > 40){
       const rel = (view.curTime * view.pps - els.scroll.scrollLeft) / w;
-      if (rel > 0.88 || rel < 0){ els.scroll.scrollLeft = Math.max(0, view.curTime * view.pps - w * 0.12); view.scrollX = els.scroll.scrollLeft; }
+      if (rel > 0.88 || rel < 0){ els.scroll.scrollLeft = Math.max(0, view.curTime * view.pps - w * 0.12); view.scrollX = els.scroll.scrollLeft; scrolled = true; }
     }
   }
-  draw();
-  const now = performance.now();
-  if (now - lastInfoAt > 90){ lastInfoAt = now; updateInfo(); }
+  if (scrolled) draw(); else drawTimeOnly();
 }
 function addNote(track, start, dur, pitch, vel){
   if (!track) return null;
@@ -265,6 +278,12 @@ export function initDaw(){
     if (typeof ResizeObserver === 'function'){
       const ro = new ResizeObserver(() => { if (inited){ updateSpacer(); draw(); } });
       ro.observe(els.stage);
+    }
+  }catch(e){}
+  /* 切主题后静态层需要按新主题重绘（播放中新增的缓存不会每帧刷新颜色） */
+  try{
+    if (typeof MutationObserver === 'function'){
+      new MutationObserver(() => { if (inited) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     }
   }catch(e){}
   requestAnimationFrame(() => { try{ refresh(true) }catch(e){} });

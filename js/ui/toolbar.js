@@ -235,6 +235,7 @@ export function showHelp(){
       ・ 菜单「<b>音频识别 · 转乐谱</b>」：WAV/MP3/FLAC/M4A，全部本机解码；Basic Pitch 复音识别（后台 Worker）。<br>
       ・ 方式：自动 / 分离后分轨 / 直接识别；灵敏度可选标准/降噪/灵敏；结果可试听、去杂音、筛选。
       ・ 导入后直接变成<b>时间音符</b>（秒/MIDI），可在钢琴卷帘里任意拖动/改时值，支持撤销。<br>
+      ・ 分离出的<b>鼓组 stem</b> 走打击乐专用识别（底鼓/军鼓/拍手/闭镲/开镲/通鼓/边击/吊镲），导入为<b>鼓组轨</b>，可替换/合并已有鼓组轨；需在 stem 行勾选「鼓组」后重新识别。<br>
     </div>
     <div class="h2">③ AI 作曲 / 可视化 / 导出</div>
     <div class="small" style="line-height:1.9">

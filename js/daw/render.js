@@ -244,15 +244,14 @@ function drawArrange(ctx, W, H, model, view, C, playTime){
     ctx.strokeStyle = rgba(t.color || '#7c6cff', sel ? 0.55 : 0.22);
     ctx.lineWidth = sel ? 1.5 : 1; ctx.strokeRect(LW + 0.5, y + 0.5, Math.max(0, W - LW - 1), LANE_H - 1);
     /* 该轨音符条（纵向按音高分布） */
-    for (const ev of model.events){
-      if (ev.ti !== ti) continue;
-      if (ev.start > t1 || ev.start + ev.dur < t0) continue;
-      const r = arrangeNoteRect(ev, info, view);
+    for (const n of info.notes){
+      if (n.start > t1 || n.start + n.dur < t0) continue;
+      const r = arrangeNoteRect(n, info, view);
       const x1 = Math.max(LW, r.x1), x2 = Math.min(W, r.x2);
       if (x2 < LW || x1 > W) continue;
-      const col = t.kind === 'drum' ? drumColor(ev.pitch) : (t.color || '#7c6cff');
-      const isSel = view.selection && view.selection.has(ev.note.id);
-      ctx.fillStyle = rgba(col, 0.55 + 0.4 * ev.vel);
+      const col = t.kind === 'drum' ? drumColor(n.pitch) : (t.color || '#7c6cff');
+      const isSel = view.selection && view.selection.has(n.id);
+      ctx.fillStyle = rgba(col, 0.55 + 0.4 * (+n.vel || 0.8));
       ctx.beginPath();
       const w = Math.max(2, x2 - x1), h = r.h, yy = Math.round(r.y), rad = Math.min(3, h / 2, w / 2);
       if (ctx.roundRect) ctx.roundRect(x1, yy, w, h, rad); else ctx.rect(x1, yy, w, h);
@@ -347,19 +346,18 @@ function drawPiano(ctx, W, H, model, view, C, playTime){
   /* 内容区：网格与音符 */
   ctx.save(); ctx.beginPath(); ctx.rect(LW, RULER_H, Math.max(0, W - LW), Math.max(0, pianoH - RULER_H)); ctx.clip();
   drawTimeGrid(ctx, W, pianoH, view, C, RULER_H, pianoH);
-  for (const ev of model.events){
-    if (ev.ti !== ti) continue;
-    if (ev.start > t1 || ev.start + ev.dur < t0) continue;
-    const r = pianoNoteRect(ev, range, view);
+  for (const n of info.notes){
+    if (n.start > t1 || n.start + n.dur < t0) continue;
+    const r = pianoNoteRect(n, range, view);
     if (!r) continue;
     if (r.x2 < LW || r.x1 > W || r.y > pianoH || r.y + r.h < RULER_H) continue;
-    const col = t.kind === 'drum' ? drumColor(ev.pitch) : (t.color || '#7c6cff');
-    const isSel = view.selection && view.selection.has(ev.note.id);
+    const col = t.kind === 'drum' ? drumColor(n.pitch) : (t.color || '#7c6cff');
+    const isSel = view.selection && view.selection.has(n.id);
     const x1 = Math.max(LW, r.x1), x2 = Math.min(W, r.x2);
     const y = Math.round(r.y), h = Math.max(6, r.h), w = Math.max(2, x2 - x1), rad = Math.min(4, w / 2, h / 2);
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(x1, y, w, h, rad); else ctx.rect(x1, y, w, h);
-    ctx.fillStyle = rgba(col, 0.42 + 0.52 * ev.vel); ctx.fill();
+    ctx.fillStyle = rgba(col, 0.42 + 0.52 * (+n.vel || 0.8)); ctx.fill();
     ctx.lineWidth = isSel ? 2 : 1; ctx.strokeStyle = isSel ? '#ffffff' : rgba(col, 0.95); ctx.stroke();
     if (isSel){ ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(x2 - 2, y, 2, h); }
   }
@@ -375,11 +373,10 @@ function drawPiano(ctx, W, H, model, view, C, playTime){
   ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(0, velTop + 0.5); ctx.lineTo(W, velTop + 0.5); ctx.stroke();
   ctx.fillStyle = C.mut; ctx.font = '600 11px ui-sans-serif, system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillText('力度', 12, velTop + 16);
   ctx.save(); ctx.beginPath(); ctx.rect(LW, velTop + 5, Math.max(0, W - LW), VEL_H - 10); ctx.clip();
-  for (const ev of model.events){
-    if (ev.ti !== ti) continue;
-    if (ev.start > t1 || ev.start < t0) continue;
-    const r = velocityBarRect(ev, view, H);
-    const isSel = view.selection && view.selection.has(ev.note.id);
+  for (const n of info.notes){
+    if (n.start > t1 || n.start < t0) continue;
+    const r = velocityBarRect(n, view, H);
+    const isSel = view.selection && view.selection.has(n.id);
     ctx.fillStyle = isSel ? C.acc : rgba(t.color || '#7c6cff', 0.85);
     ctx.fillRect(Math.round(r.x), Math.round(r.y), r.w, Math.max(1, r.h));
     if (isSel){ ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.strokeRect(Math.round(r.x) - 0.5, Math.round(r.y) - 0.5, r.w + 1, r.h + 1); }
@@ -405,6 +402,34 @@ export function drawDaw(canvas, model, view, opts){
   if (view.mode === 'arrange') contentH = drawArrange(ctx, W, H, model, view, C, playTime);
   else contentH = drawPiano(ctx, W, H, model, view, C, playTime);
   return contentH;
+}
+/* 静态层：不含播放头（播放时缓存；只在工程/视图/选择变化时重绘）。 */
+export function drawDawStatic(canvas, model, view, W, H, dpr){
+  const w = Math.max(1, Math.floor(W || 1)), h = Math.max(1, Math.floor(H || 1));
+  const ratio = Math.max(1, Math.min(3, +dpr || 1));
+  const bw = Math.round(w * ratio), bh = Math.round(h * ratio);
+  if (canvas.width !== bw || canvas.height !== bh){ canvas.width = bw; canvas.height = bh; }
+  const ctx = canvas.getContext('2d'); if (!ctx) return;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const C = colors();
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+  if (view.mode === 'arrange') drawArrange(ctx, w, h, model, view, C, -1);
+  else drawPiano(ctx, w, h, model, view, C, -1);
+}
+/* 播放中每帧只做：贴静态层 + 画播放头。 */
+export function drawDawPlayhead(canvas, staticCanvas, view, playTime){
+  const W = Math.max(1, Math.floor(canvas.clientWidth || 0)), H = Math.max(1, Math.floor(canvas.clientHeight || 0));
+  const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+  const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+  if (canvas.width !== bw || canvas.height !== bh){ canvas.width = bw; canvas.height = bh; }
+  const ctx = canvas.getContext('2d'); if (!ctx) return;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (staticCanvas && staticCanvas.width && staticCanvas.height) ctx.drawImage(staticCanvas, 0, 0, canvas.width, canvas.height);
+  else { ctx.fillStyle = '#0b0d10'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const C = colors();
+  const y1 = view.mode === 'piano' ? H - VEL_H : H;
+  drawPlayhead(ctx, W, H, view, +playTime || 0, C, RULER_H, y1);
 }
 export function velocityFromY(y, canvasH){
   const top = canvasH - VEL_H + 12, bottom = canvasH - 12;

@@ -13,6 +13,7 @@
 import { STEM_META, STEM_IDS } from './separate.js';
 import { irStats } from './eventir.js';
 import { encodeWavAsync } from './audio.js';
+import { transcribeDrums } from './drums.js';
 
 export const PIPELINE_MODES = [
   { id: 'auto', label: '自动（有分离服务就分轨）', hint: '没启动分离服务时自动改为直接识别' },
@@ -206,7 +207,7 @@ export async function runTranscribePipeline(opts){
   if (!chosen.length) throw new PipelineError('no-stems', '没有选择任何 stem');
   const autoWanted = !(o.stemIds && o.stemIds.length);
   if (autoWanted && wanted.length === 1 && wanted[0] === 'vocals'){
-    warnings.push('默认只识别人声；贝斯/其他可在 stem 行勾选后点「重新识别勾选的 stem」');
+    warnings.push('默认只识别人声；鼓组/贝斯/其他可在 stem 行勾选后点「重新识别勾选的 stem」（鼓组用打击乐专用识别）');
   } else {
     for (const s of stems){
       if (wanted.indexOf(s.id) < 0){
@@ -248,16 +249,31 @@ export async function runTranscribePipeline(opts){
       label: '识别 stem ' + (i + 1) + '/' + runList.length + '（' + stemLabel(st.id) + '）',
       stemIndex: i, stemTotal: runList.length
     });
-    const ir = await backend.transcribe(st.samples, backendOpts, {
-      onProgress: p => emit('transcribe', 0.72 + ((i + Math.max(0, Math.min(1, p))) / runList.length) * span, {
-        label: '识别 stem ' + (i + 1) + '/' + runList.length + '（' + stemLabel(st.id) + '）',
-        stemIndex: i, stemTotal: runList.length
-      }),
-      onPartial: ir2 => {
-        if (o.onPartial) o.onPartial(ir2, { stemIndex: i, stemTotal: runList.length, stemId: st.id });
-      },
-      shouldCancel: o.shouldCancel
-    });
+    const isDrumStem = st.id === 'drums' || st.instrument === 'drums';
+    let ir;
+    if (isDrumStem){
+      /* 鼓组 stem 走专用打击乐识别（onset + 频段分类），不走 Basic Pitch 音高模型 */
+      const label = '识别 stem ' + (i + 1) + '/' + runList.length + '（' + stemLabel(st.id) + ' · 鼓点）';
+      emit('transcribe', 0.72 + (i / runList.length) * span, { label, stemIndex: i, stemTotal: runList.length });
+      ir = await transcribeDrums(st.samples, {
+        sampleRate: st.sampleRate || 22050,
+        onProgress: p => emit('transcribe', 0.72 + ((i + Math.max(0, Math.min(1, p))) / runList.length) * span, {
+          label, stemIndex: i, stemTotal: runList.length
+        }),
+        shouldCancel: o.shouldCancel
+      });
+    } else {
+      ir = await backend.transcribe(st.samples, backendOpts, {
+        onProgress: p => emit('transcribe', 0.72 + ((i + Math.max(0, Math.min(1, p))) / runList.length) * span, {
+          label: '识别 stem ' + (i + 1) + '/' + runList.length + '（' + stemLabel(st.id) + '）',
+          stemIndex: i, stemTotal: runList.length
+        }),
+        onPartial: ir2 => {
+          if (o.onPartial) o.onPartial(ir2, { stemIndex: i, stemTotal: runList.length, stemId: st.id });
+        },
+        shouldCancel: o.shouldCancel
+      });
+    }
     const stats = irStats(ir);
     const entry = { id: st.id, name: stemLabel(st.id), instrument: (STEM_META[st.id] || {}).instrument, ir, stats, samples: st.samples };
     perStem.push(entry);

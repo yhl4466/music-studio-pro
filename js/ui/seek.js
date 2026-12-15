@@ -16,10 +16,13 @@ export function fmtSeekFine(sec){
   return m + ':' + (r < 10 ? '0' + r.toFixed(1) : r.toFixed(1));
 }
 export function seekTotalSec(){ return Math.max(0.1, +proj.duration || 0); }
+let _lastPosTxt = '', _lastLbl = '', _lastFill = -1, _lastKnob = -1;
 export function updatePos(sec){
   const t = clamp(+sec || 0, 0, seekTotalSec());
   try{
-    const pos = document.getElementById('posMain'); if (pos) pos.textContent = fmtSeekFine(t);
+    const pos = document.getElementById('posMain');
+    const txt = fmtSeekFine(t);
+    if (pos && txt !== _lastPosTxt){ _lastPosTxt = txt; pos.textContent = txt; }
     const sub = document.getElementById('posSub'); // 播放状态由 toolbar/engine 写，这里不动
   }catch(e){}
   updateSeekUI(t);
@@ -33,9 +36,12 @@ export function updateSeekUI(sec){
     const lbl = document.getElementById('seekLbl');
     const total = seekTotalSec();
     const ratio = total > 0 ? t / total : 0;
-    if (fill) fill.style.width = (ratio * 100) + '%';
-    if (knob) knob.style.left = (ratio * 100) + '%';
-    if (lbl) lbl.textContent = fmtSeek(t) + ' / ' + fmtSeek(total);
+    /* 只在显示值真的变化时写 DOM（长曲 0.1%≈0.24s，进度条不必每 25ms 写一次 style） */
+    const pct = Math.round(ratio * 1000) / 10;
+    if (fill && pct !== _lastFill){ _lastFill = pct; fill.style.width = pct + '%'; }
+    if (knob && pct !== _lastKnob){ _lastKnob = pct; knob.style.left = pct + '%'; }
+    const label = fmtSeek(t) + ' / ' + fmtSeek(total);
+    if (lbl && label !== _lastLbl){ _lastLbl = label; lbl.textContent = label; }
   }catch(e){}
 }
 export function seekByClientX(clientX, el){

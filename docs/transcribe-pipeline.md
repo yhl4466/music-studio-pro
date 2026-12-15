@@ -46,10 +46,14 @@ decoded.samples ┤                                     ├─► Event IR ─�
 
 ### 自动勾选与角色
 
-- 默认不勾鼓组（Basic Pitch 不识别打击乐），并跳过 `rmsDb < -55` 的静音 stem；
-- 角色映射：vocals→lead、bass→bass、other→pad、drums→custom；
-- `buildMergedIR` 把 role 写进 IR 轨，`io/eventimport.js` 按轨取 role，导入后每轨保留「人声/贝斯」
-  的名字与音色（单轨仍用面板选择的 role）。
+- 默认只勾人声，并跳过 `rmsDb < -55` 的静音 stem；鼓组/贝斯/其他可在 stem 行勾选（或取消勾选人声后重新识别）；
+- **鼓组 stem 不走 Basic Pitch**：管线按 `st.id === 'drums' || st.instrument === 'drums'` 分派到
+  `js/transcribe/drums.js` 的专用打击乐识别（瞬态 onset + 低/中/高频段 + 尾音衰减分类），
+  直接输出底鼓/军鼓/拍手/闭镲/开镲/通鼓/边击/吊镲事件（pitch = 标准鼓 MIDI，extra.kit = 乐器 id）；
+- 角色映射：vocals→lead、bass→bass、other→pad、drums→drum；
+- `buildMergedIR` 把 role/instrument/sourceRole 写进 IR 轨；`io/eventimport.js` 按轨识别鼓组，
+  导入为 `kind:'drum'` 鼓组轨（可选追加/替换/合并鼓组轨），旋律结果不允许误写进鼓组轨，
+  单轨仍用面板选择的 role（面板角色含「鼓组 Drum」，直接识别时也可选择鼓组映射）。
 
 ## 3. 服务端改动
 

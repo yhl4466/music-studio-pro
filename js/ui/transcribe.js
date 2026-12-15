@@ -21,7 +21,7 @@ import { SeparationService, DEFAULT_SEPARATION_BASE, STEM_META } from '../transc
 import { runTranscribePipeline, PIPELINE_MODES } from '../transcribe/pipeline.js';
 import { encodeWavAsync } from '../transcribe/audio.js';
 
-const ROLE_OPTS = [['lead','主旋律 Lead'],['custom','自定义 Custom'],['arp','琶音 Arp'],['pad','和弦垫 Pad'],['bass','贝斯 Bass']];
+const ROLE_OPTS = [['lead','主旋律 Lead'],['custom','自定义 Custom'],['arp','琶音 Arp'],['pad','和弦垫 Pad'],['bass','贝斯 Bass'],['drum','鼓组 Drum']];
 const GRID_OPTS = [['1/4','1/4'],['1/8','1/8'],['1/16','1/16'],['1/32','1/32'],['t8','八分三连'],['t16','十六分三连'],['d8','附点八分'],['d16','附点十六分'],['auto','自动'],['off','不量化']];
 const PITCH_OPTS = (() => { const a=[]; for(let m=21;m<=108;m++) a.push([m, noteNameOf(m)]); return a; })();
 const NOTECOL = ['#ff7ac8','#22ffd6','#7c6cff','#3aa0ff','#ffc46b','#9fe870','#ff6b81','#5ee0ff'];
@@ -287,6 +287,7 @@ function wire(){
   E.atpGrid.onchange = () => { S.quantize.grid = E.atpGrid.value || '1/16'; drawRoll(); updateResultUI(); };
   E.atpTargetMode.onchange = () => { updateTargetUI(); updateResultUI(); };
   E.atpTargetTrack.onchange = () => updateResultUI();
+  if (E.atpRole) E.atpRole.onchange = () => { S._targetSig = ''; updateTargetUI(); updateResultUI(); };
   E.atpClean.onclick = () => {
     if (!S || !S.ir) return;
     const r = cleanupIR(S.ir);
@@ -777,6 +778,8 @@ async function runTranscribe(o){
     refreshTargets();
     updateTargetUI();
     const st = irStats(res.ir);
+    const drumOnly = irIsDrumOnly(res.ir);
+    const unit = drumOnly ? '鼓点' : '音';
     const elapsed = (performance.now() - t0) / 1000;
     const tm = res.timings || {};
     const parts = [];
@@ -784,15 +787,15 @@ async function runTranscribe(o){
     if (tm.downloadMs) parts.push('下载 ' + (tm.downloadMs / 1000).toFixed(1) + 's');
     if (tm.transcribeMs) parts.push('识别 ' + (tm.transcribeMs / 1000).toFixed(1) + 's');
     parts.push('总计 ' + elapsed.toFixed(1) + 's');
-    setRunProgress(1, '完成 · ' + res.ir.tracks.length + ' 轨 / ' + st.notes + ' 个音 · ' + parts.join(' + '));
+    setRunProgress(1, '完成 · ' + res.ir.tracks.length + ' 轨 / ' + st.notes + ' 个' + unit + ' · ' + parts.join(' + '));
     applyFilters();
     const warn = (S.warnings || []).slice(0, 2).join('；');
     if (!st.notes){
       setStatus('没有识别到音符：可换更清晰的片段、切换引擎或放宽过滤', 'err');
       toast('没有识别到音符', 'err');
     } else {
-      setStatus('识别完成：' + st.notes + ' 个音 / ' + res.ir.tracks.length + ' 轨（' + (RUN_MODE_LABEL[res.mode] || res.mode) + '）' + (warn ? ' · ' + warn : ''), 'ok');
-      toast('识别完成：' + st.notes + ' 个音 · ' + res.ir.tracks.length + ' 轨', 'ok', 'music');
+      setStatus('识别完成：' + st.notes + ' 个' + unit + ' / ' + res.ir.tracks.length + ' 轨（' + (RUN_MODE_LABEL[res.mode] || res.mode) + '）' + (warn ? ' · ' + warn : ''), 'ok');
+      toast('识别完成：' + st.notes + ' 个' + unit + ' · ' + res.ir.tracks.length + ' 轨', 'ok', 'music');
     }
   } catch (e){
     if (!S) return;
@@ -1157,20 +1160,28 @@ function stopNotePlay(){
    ========================================================================= */
 function importMode(){ return S.els.atpMode ? S.els.atpMode.value : 'exact' }
 function targetMode(){ return S.els.atpTargetMode ? S.els.atpTargetMode.value : 'new' }
-function targetIndex(){ const v = +S.els.atpTargetTrack.value; return isFinite(v) ? v : -1 }
+function targetIndex(){ const raw = S.els.atpTargetTrack ? S.els.atpTargetTrack.value : ''; const v = +raw; return raw !== '' && isFinite(v) ? v : -1 }
+function irIsDrumOnly(ir){
+  const src = ir || (S && S.ir);
+  const tracks = ((src && src.tracks) || []).filter(t => t && t.events && t.events.length);
+  if (!tracks.length) return false;
+  const roleDrum = !!(S && S.els && S.els.atpRole && S.els.atpRole.value === 'drum');
+  return tracks.every(t => t.instrument === 'drums' || t.role === 'drum' || t.sourceRole === 'drums' || t.kind === 'drum') || (tracks.length === 1 && roleDrum);
+}
 function refreshTargets(){
   if (!S) return;
   const sel = S.els.atpTargetTrack;
-  const sig = proj.tracks.map(t => t.id + ':' + t.name + ':' + t.kind).join('|');
+  const wantDrum = irIsDrumOnly();
+  const sig = proj.tracks.map(t => t.id + ':' + t.name + ':' + t.kind).join('|') + '|' + (wantDrum ? 'drum' : 'mel');
   if (S._targetSig === sig) return;
   S._targetSig = sig;
   const cur = sel.value;
-  /* 只列旋律轨：把识别结果写进鼓组轨没有意义（引擎按 KIT 行解释） */
-  const melodic = proj.tracks.map((t, i) => ({ t, i })).filter(x => x.t.kind !== 'drum');
-  sel.innerHTML = melodic.map(x => '<option value="' + x.i + '">' + esc(x.t.name) + '</option>').join('');
+  /* 识别结果如果是鼓组，只列鼓组轨；旋律结果只列旋律轨（避免把音高音符误写进 KIT 行） */
+  const choices = proj.tracks.map((t, i) => ({ t, i })).filter(x => (x.t.kind === 'drum') === wantDrum);
+  sel.innerHTML = choices.map(x => '<option value="' + x.i + '">' + esc(x.t.name) + '</option>').join('');
   if (cur && sel.querySelector('option[value="' + cur + '"]')) sel.value = cur;
-  else if (proj.sel >= 0 && proj.tracks[proj.sel] && proj.tracks[proj.sel].kind !== 'drum') sel.value = String(proj.sel);
-  else if (melodic.length) sel.value = String(melodic[0].i);
+  else if (proj.sel >= 0 && proj.tracks[proj.sel] && (proj.tracks[proj.sel].kind === 'drum') === wantDrum) sel.value = String(proj.sel);
+  else if (choices.length) sel.value = String(choices[0].i);
 }
 function updateTargetUI(){
   if (!S) return;
@@ -1216,7 +1227,9 @@ function updateResultUI(){
   let lo = 127, hi = 0;
   vis.forEach(t => t.events.forEach(e => { if (e.pitch < lo) lo = e.pitch; if (e.pitch > hi) hi = e.pitch; }));
   const dev = S.ir.source && S.ir.source.device ? (' · ' + S.ir.source.device.toUpperCase()) : '';
-  E.atpStat.textContent = shown + ' / ' + total + ' 个音' + (shown ? (' · ' + noteNameOf(lo) + '–' + noteNameOf(hi)) : '') + dev;
+  const drumOnly = irIsDrumOnly();
+  E.atpStat.textContent = shown + ' / ' + total + ' 个' + (drumOnly ? '鼓点' : '音') +
+    (shown ? (drumOnly ? ' · 鼓组（按打击乐器分类）' : (' · ' + noteNameOf(lo) + '–' + noteNameOf(hi))) : '') + dev;
   const bpm = clamp(+E.atpBpm.value || S.bpm, 40, 220);
   const mode = importMode();
   const convBpm = E.atpApplyBpm.checked ? bpm : (proj.bpm || 120);
@@ -1231,7 +1244,7 @@ function updateResultUI(){
   } catch (e) {}
   let info = '';
   if (pv){
-    info = '将导入 ' + shown + ' 个音 · 约 ' + pv.bars + ' 小节' + ((pv.maxEnd || 0) > (+proj.duration || 0) + 0.01 ? ('（曲长扩展到 ' + pv.bars + ' 小节）') : '');
+    info = '将导入 ' + shown + ' 个' + (drumOnly ? '鼓点（鼓组轨）' : '音') + ' · 约 ' + pv.bars + ' 小节' + ((pv.maxEnd || 0) > (+proj.duration || 0) + 0.01 ? ('（曲长扩展到 ' + pv.bars + ' 小节）') : '');
     if (pv.truncated) info += ' · ⚠ 超出曲长上限，尾部会被截断';
     if (targetMode() === 'replace' && pv.targetName) info += ' · ⚠ 将替换「' + pv.targetName + '」的 ' + pv.willReplace + ' 个音符';
     if (targetMode() === 'merge' && pv.targetName) info += ' · 合并进「' + pv.targetName + '」（保留其 ' + pv.existingNotes + ' 个音）';
@@ -1246,6 +1259,7 @@ function doImport(){
   const mode = importMode();
   const grid = S.quantize.grid;
   const tm = targetMode();
+  const drumOnly = irIsDrumOnly();
   let ir = filterIR(S.ir, S.filters);
   if (mode !== 'exact') ir = quantizeIR(ir, { bpm: S.els.atpApplyBpm.checked ? bpm : (proj.bpm || 120), grid, strength: S.quantize.strength });
   const name = '识别 · ' + ((S.decoded && S.decoded.file && S.decoded.file.name) || '音频').replace(/\.[a-z0-9]+$/i, '').slice(0, 18);
@@ -1257,10 +1271,11 @@ function doImport(){
       targetMode: tm, targetIndex: targetIndex()
     });
     const targetName = tm !== 'new' && proj.tracks[r.targetIndex] ? ('「' + proj.tracks[r.targetIndex].name + '」') : '';
-    let msg = tm === 'replace' ? ('已替换音轨' + targetName + '：' + r.placed + ' 个音')
-      : tm === 'merge' ? ('已合并进' + targetName + '：+' + r.placed + ' 个音' + (r.outOfRange ? '，' + r.outOfRange + ' 个越界跳过' : ''))
-      : ('已追加 ' + r.tracks.length + ' 条音轨 / ' + r.placed + ' 个音');
-    if (r.precNotes) msg += '（' + r.precNotes + ' 个时间音符）';
+    const unit = drumOnly ? '个鼓点' : '个音';
+    let msg = tm === 'replace' ? ('已替换音轨' + targetName + '：' + r.placed + ' ' + unit)
+      : tm === 'merge' ? ('已合并进' + targetName + '：+' + r.placed + ' ' + unit + (r.outOfRange ? '，' + r.outOfRange + ' 个越界跳过' : ''))
+      : ('已追加 ' + r.tracks.length + ' 条音轨 / ' + r.placed + ' ' + unit);
+    if (r.precNotes) msg += '（' + r.precNotes + ' 个时间' + (drumOnly ? '鼓点' : '音符') + '）';
     msg += r.truncated ? ' · ⚠ 尾部截断' : ' · Ctrl+Z 可撤销';
     toast(msg, 'ok', 'check');
     try { if (S.audio) stopAudio(); if (S.notePlay) stopNotePlay(); } catch (e) {}
@@ -1370,7 +1385,7 @@ function updateStemHint(){
   const onlyVocals = total > 1 && n === 1 && selectedStemIds()[0] === 'vocals';
   S.els.atpStemHint.textContent = total
     ? ('已选 ' + n + '/' + total + ' 个 stem · 每个 stem 生成一条音轨，角色可在右侧改' +
-        (onlyVocals ? ' · 默认只识别人声（最干净）；要贝斯/其他请勾选后点「重新识别勾选的 stem」（主按钮「开始识别」也会复用已加载的 stem）' : '') +
+        (onlyVocals ? ' · 默认只识别人声（最干净）；要鼓组/贝斯/其他请勾选后点「重新识别勾选的 stem」（鼓组会用打击乐专用识别，导入为鼓组轨）' : '') +
         (n === 0 ? '（先勾选，再点「重新识别勾选的 stem」）' : ''))
     : '';
   if (S.els.atpStemRun) S.els.atpStemRun.disabled = !n || S.running;

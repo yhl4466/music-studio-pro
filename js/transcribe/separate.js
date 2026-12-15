@@ -39,7 +39,7 @@ export const DEFAULT_SEPARATION_BASE = 'http://127.0.0.1:8787';
 export const STEM_IDS = ['vocals', 'drums', 'bass', 'other'];
 export const STEM_META = {
   vocals: { label: '人声', role: 'lead', instrument: 'vocal' },
-  drums: { label: '鼓组', role: 'custom', instrument: 'drums' },
+  drums: { label: '鼓组', role: 'drum', instrument: 'drums' },
   bass: { label: '贝斯', role: 'bass', instrument: 'bass' },
   other: { label: '其他', role: 'pad', instrument: 'piano' }
 };
