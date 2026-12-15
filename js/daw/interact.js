@@ -1,7 +1,7 @@
 /* [daw/interact.js] 新版 DAW 交互：编排选轨、钢琴卷帘编辑（色半音/秒）、力度拖拽、复制粘贴/撤销。 */
 import { proj } from '../core/state.js';
 import { beginEdit, commitEdit } from '../io/project.js';
-import { RULER_H, ROW_H, VEL_H, LANE_H, LANE_GAP, hitTestNote, hitTestVelocity, velocityFromY, timeToX, xToTime, pianoPitchAtY, pianoRowHeight, pianoNoteRect, arrangeNoteRect, leftWidth, trackButtonRects } from './render.js';
+import { RULER_H, ROW_H, VEL_H, LANE_GAP, hitTestNote, hitTestVelocity, velocityFromY, timeToX, xToTime, pianoPitchAtY, pianoRowHeight, pianoNoteRect, arrangeNoteRect, leftWidth, trackButtonRects, laneHeight } from './render.js';
 import { beatSec, clampPitch, clampTime, clampDur, snapTime, pianoRange, extendTo } from './model.js';
 import { DRUM_KIT_MIDI, drumKitIndexForMidi } from '../core/daw-state.js';
 
@@ -101,10 +101,11 @@ export function bindDawInteractions(deps){
   }
   function laneAt(model, p){
     const cy = p.y - RULER_H + view.scrollY - 8;
-    const i = Math.floor(cy / (LANE_H + LANE_GAP));
+    const LH = laneHeight(view);
+    const i = Math.floor(cy / (LH + LANE_GAP));
     if (i < 0 || i >= model.tracks.length) return null;
-    const within = cy - i * (LANE_H + LANE_GAP);
-    if (within > LANE_H) return null;
+    const within = cy - i * (LH + LANE_GAP);
+    if (within > LH) return null;
     return { ti: i };
   }
   function applyMove(d, dx, dy){

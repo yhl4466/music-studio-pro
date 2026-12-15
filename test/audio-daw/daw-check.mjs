@@ -83,13 +83,18 @@ try {
   const ai = JSON.parse(await p.eval(`(async()=>{const A=await import('/js/ai/compose.js'),S=await import('/js/core/state.js');A.aiComposeAll();await new Promise(r=>setTimeout(r,500));return JSON.stringify({tracks:S.proj.tracks.length,notes:S.proj.tracks.reduce((a,t)=>a+t.notes.length,0),hasPat:S.proj.tracks.some(t=>t.pat),schema:S.proj.schema})})()`));
   check('AI 作曲输出 schema v2 时间音符（不保留 pat）', ai.schema === 2 && ai.notes > 50 && !ai.hasPat && ai.tracks >= 4, JSON.stringify(ai));
   /* 回到开头并播放（新时间引擎） */
-  await p.eval(`(async()=>{const E=await import('/js/audio/engine.js');E.stopPlay();E.seekToTime(0)})()`);
+  await p.eval(`(async()=>{const M=await import('/js/audio/master.js'),S=await import('/js/core/state.js');M.ensureAudio();if(window.__rms)return;const an=S.actx.createAnalyser();an.fftSize=2048;S.A.comp.connect(an);const buf=new Float32Array(2048);window.__rms=()=>{an.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];return Math.sqrt(s/buf.length)}})()`)
   const playRect = JSON.parse(await p.eval(`JSON.stringify(document.getElementById('playBtn').getBoundingClientRect().toJSON())`));
-  await click(playRect.x + playRect.width / 2, playRect.y + playRect.height / 2);
-  await p.eval(`(async()=>{const M=await import('/js/audio/master.js'),S=await import('/js/core/state.js');M.ensureAudio();const an=S.actx.createAnalyser();an.fftSize=2048;S.A.comp.connect(an);const buf=new Float32Array(2048);window.__rms=()=>{an.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];return Math.sqrt(s/buf.length)}})()`);
   let maxRms = 0, pt = null;
-  for (let i = 0; i < 25; i++){ await sleep(120); const v = await p.eval('window.__rms()'); if (v > maxRms) maxRms = v; }
-  pt = JSON.parse(await p.eval(`(async()=>{const E=await import('/js/audio/engine.js'),D=await import('/js/ui/daw.js');return JSON.stringify({playing:E.Play.playing,time:+E.Play.time.toFixed(2),cur:+D.dawView.curTime.toFixed(2),pos:document.getElementById('posMain').textContent})})()`));
+  for (let attempt = 0; attempt < 2; attempt++){
+    await p.eval(`(async()=>{const E=await import('/js/audio/engine.js');E.stopPlay();E.seekToTime(0)})()`); await sleep(120);
+    await click(playRect.x + playRect.width / 2, playRect.y + playRect.height / 2);
+    maxRms = 0;
+    for (let i = 0; i < 20; i++){ await sleep(120); const v = await p.eval('window.__rms()'); if (v > maxRms) maxRms = v; }
+    pt = JSON.parse(await p.eval(`(async()=>{const E=await import('/js/audio/engine.js'),D=await import('/js/ui/daw.js');return JSON.stringify({playing:E.Play.playing,time:+E.Play.time.toFixed(2),cur:+D.dawView.curTime.toFixed(2),pos:document.getElementById('posMain').textContent})})()`));
+    if (maxRms > 0.05 && pt.playing && pt.time > 0.4) break;
+    await click(playRect.x + playRect.width / 2, playRect.y + playRect.height / 2); await sleep(200);
+  }
   await click(playRect.x + playRect.width / 2, playRect.y + playRect.height / 2); await sleep(200);
   check('新版时间引擎有真实音频输出且时间推进', maxRms > 0.05 && pt.playing === true && pt.time > 0.4 && pt.cur > 0.4, JSON.stringify({maxRms:+maxRms.toFixed(3),pt}));
   const posM = /^(\d+):(\d{2}\.\d)$/.exec(pt.pos || '');

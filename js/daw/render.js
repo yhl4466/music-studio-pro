@@ -2,12 +2,12 @@
 import { KIT_COLORS } from '../audio/drum.js';
 import { noteNameOf, ROLES, KIT } from '../core/theory.js';
 import { DRUM_KIT_MIDI, drumKitIndexForMidi } from '../core/daw-state.js';
-import { beatSec, barSec, pianoRange, trackPitchRange } from './model.js';
+import { pianoRange, trackPitchRange } from './model.js';
 
 export const LABW = 176;   // 编排：左侧轨道头宽度
 export const KEYW = 92;    // 钢琴卷帘：左侧键盘/音名宽度（不再占用轨道头的宽度）
 export const RULER_H = 28;
-export const LANE_H = 64;
+export const LANE_H = 110; // 默认轨道泳道高度；实际高度由 view.laneH 按可用空间自适应
 export const LANE_GAP = 6;
 export const ROW_H = 18;
 export const DRUM_ROW_H = 32;   // 鼓组按 8 种打击乐器分行，行高更大便于看清/点击
@@ -43,11 +43,17 @@ export function leftWidth(view){
 }
 export function timeToX(t, view){ return leftWidth(view) + (+t || 0) * view.pps - view.scrollX; }
 export function xToTime(x, view){ return (x - leftWidth(view) + view.scrollX) / Math.max(1e-6, view.pps); }
-export function laneY(ti, view){ return RULER_H + 8 + ti * (LANE_H + LANE_GAP) - view.scrollY; }
+export function laneY(ti, view){ return RULER_H + 8 + ti * (laneHeight(view) + LANE_GAP) - view.scrollY; }
+/* 编排泳道高度：由 ui/daw.js 根据画布高度/轨道数写入 view.laneH；未写入时用默认值 */
+export function laneHeight(view){
+  const h = view && +view.laneH;
+  return (isFinite(h) && h > 0) ? Math.max(72, Math.min(260, h)) : LANE_H;
+}
 /* 编排轨道头里 M/S 按钮的矩形（绘图与点击共用同一几何；不用文字坐标猜命中区） */
 export function trackButtonRects(view, ti){
   const LW = leftWidth(view);
-  const y = laneY(ti, view);
+  const LH = laneHeight(view);
+  const y = laneY(ti, view) + Math.max(4, (LH - 22) / 2);
   return {
     mute: { x: LW - 64, y: y + 9, w: 26, h: 22 },
     solo: { x: LW - 34, y: y + 9, w: 26, h: 22 },
@@ -83,13 +89,21 @@ export function pianoNoteRect(ev, range, view){
 }
 export function arrangeNoteRect(ev, trackInfo, view){
   const ti = trackInfo.ti, lane = laneY(ti, view);
-  const innerTop = lane + 18, innerH = Math.max(10, LANE_H - 24);
+  const LH = laneHeight(view);
+  const innerTop = lane + 18, innerH = Math.max(10, LH - 24);
   const r = trackInfo.range;
   const value = r && r.drum ? drumKitIndexForMidi(ev.pitch) : ev.pitch;
-  const pct = r && r.drum ? (value - r.lo) / Math.max(1, r.hi - r.lo) : (r.hi - value) / Math.max(1, r.hi - r.lo);
+  let pct;
+  const rows = trackInfo.pitchRows;
+  if (Array.isArray(rows) && rows.length > 1){
+    /* 编排泳道用“该轨实际用到的音高/鼓类型”做等距排行，避免半音越多越挤在一起 */
+    const idx = rows.indexOf(Math.round(value));
+    if (idx >= 0) pct = r && r.drum ? idx / (rows.length - 1) : 1 - idx / (rows.length - 1);
+  }
+  if (pct == null) pct = r && r.drum ? (value - r.lo) / Math.max(1, r.hi - r.lo) : (r.hi - value) / Math.max(1, r.hi - r.lo);
   const y = innerTop + Math.max(0, Math.min(1, pct)) * innerH;
   const x1 = timeToX(ev.start, view), x2 = x1 + Math.max(2, ev.dur * view.pps);
-  return { x1, x2, y: y - 3, h: 7, w: x2 - x1 };
+  return { x1, x2, y: y - 2.5, h: 5, w: x2 - x1 };
 }
 export function velocityBarRect(ev, view, canvasH){
   const x = timeToX(ev.start, view) + 2;
@@ -187,22 +201,9 @@ function drawTimeGrid(ctx, W, H, view, C, y0, y1){
   for (let t = Math.max(0, Math.floor(t0 / minor) * minor); t <= t1; t += minor){
     const x = timeToX(t, view); if (x < LW - 1 || x > W + 1) continue;
     const isMajor = Math.abs(t / major - Math.round(t / major)) < 1e-6;
-    ctx.strokeStyle = isMajor ? rgba('#ffffff', 0.13) : rgba('#ffffff', 0.035);
+    ctx.strokeStyle = isMajor ? rgba('#ffffff', 0.12) : rgba('#ffffff', 0.028);
     ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, y0); ctx.lineTo(Math.round(x) + 0.5, y1); ctx.stroke();
   }
-  /* 拍/小节参考线（很淡） */
-  try{
-    const beat = beatSec();
-    if (beat * P >= 8){
-      const bar = barSec();
-      for (let t = Math.max(0, Math.floor(t0 / beat) * beat); t <= t1; t += beat){
-        const x = timeToX(t, view); if (x < LW - 1 || x > W + 1) continue;
-        const isBar = Math.abs(t / bar - Math.round(t / bar)) < 1e-6;
-        ctx.strokeStyle = rgba('#ffffff', isBar ? 0.16 : 0.055);
-        ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, y0); ctx.lineTo(Math.round(x) + 0.5, y1); ctx.stroke();
-      }
-    }
-  }catch(e){}
   ctx.restore();
 }
 function drawPlayhead(ctx, W, H, view, playTime, C, y0, y1){
@@ -229,21 +230,33 @@ function drawTrackToggle(ctx, r, label, on, activeCol, C){
 /* 编排视图 */
 function drawArrange(ctx, W, H, model, view, C, playTime){
   const LW = leftWidth(view);
+  const LH = laneHeight(view);
   const P = view.pps, t0 = Math.max(0, (view.scrollX - 40) / P), t1 = (view.scrollX + W + 40) / P;
-  const contentH = model.tracks.length * (LANE_H + LANE_GAP) + 16;
+  const nTracks = model.tracks.length;
+  const contentH = nTracks * (LH + LANE_GAP) + 16;
+  const laneStart = RULER_H + 8;
+  const laneBottom = nTracks ? Math.min(H, laneStart + nTracks * LH + Math.max(0, nTracks - 1) * LANE_GAP) : RULER_H;
   ctx.save(); ctx.beginPath(); ctx.rect(LW, RULER_H, Math.max(0, W - LW), Math.max(0, H - RULER_H)); ctx.clip();
-  for (let ti = 0; ti < model.tracks.length; ti++){
-    const info = model.tracks[ti]; const t = info.t;
+  /* 1) 泳道背景（先铺底，网格线才不会被每条轨的半透明底色盖住） */
+  for (let ti = 0; ti < nTracks; ti++){
+    const t = model.tracks[ti].t;
     const y = laneY(ti, view);
-    if (y + LANE_H < RULER_H || y > H) continue;
+    if (y + LH < RULER_H || y > H) continue;
     const sel = model.selectedTrack === ti;
     ctx.fillStyle = rgba(t.color || '#7c6cff', sel ? 0.11 : 0.055);
-    ctx.fillRect(LW, y, Math.max(0, W - LW), LANE_H);
+    ctx.fillRect(LW, y, Math.max(0, W - LW), LH);
     ctx.fillStyle = rgba(t.color || '#7c6cff', sel ? 0.2 : 0.1);
     ctx.fillRect(LW, y, Math.max(0, W - LW), 16);
     ctx.strokeStyle = rgba(t.color || '#7c6cff', sel ? 0.55 : 0.22);
-    ctx.lineWidth = sel ? 1.5 : 1; ctx.strokeRect(LW + 0.5, y + 0.5, Math.max(0, W - LW - 1), LANE_H - 1);
-    /* 该轨音符条（纵向按音高分布） */
+    ctx.lineWidth = sel ? 1.5 : 1; ctx.strokeRect(LW + 0.5, y + 0.5, Math.max(0, W - LW - 1), LH - 1);
+  }
+  /* 2) 时间网格：只画时间主/次刻度（不再叠加拍/小节另一套网格），且只覆盖音轨区域 */
+  if (nTracks && laneBottom > laneStart) drawTimeGrid(ctx, W, H, view, C, laneStart, laneBottom);
+  /* 3) 音符条 */
+  for (let ti = 0; ti < nTracks; ti++){
+    const info = model.tracks[ti]; const t = info.t;
+    const y = laneY(ti, view);
+    if (y + LH < RULER_H || y > H) continue;
     for (const n of info.notes){
       if (n.start > t1 || n.start + n.dur < t0) continue;
       const r = arrangeNoteRect(n, info, view);
@@ -263,31 +276,31 @@ function drawArrange(ctx, W, H, model, view, C, playTime){
   /* 左侧轨道头（固定） */
   ctx.fillStyle = C.card; ctx.fillRect(0, RULER_H, LW, Math.max(0, H - RULER_H));
   ctx.save(); ctx.beginPath(); ctx.rect(0, RULER_H, LW, Math.max(0, H - RULER_H)); ctx.clip();
-  for (let ti = 0; ti < model.tracks.length; ti++){
+  for (let ti = 0; ti < nTracks; ti++){
     const info = model.tracks[ti], t = info.t; const y = laneY(ti, view);
-    if (y + LANE_H < RULER_H || y > H) continue;
+    if (y + LH < RULER_H || y > H) continue;
     const sel = model.selectedTrack === ti;
-    ctx.fillStyle = rgba(t.color || '#7c6cff', sel ? 0.2 : 0.08); ctx.fillRect(0, y, LW, LANE_H);
-    ctx.fillStyle = t.color || '#7c6cff'; ctx.fillRect(0, y, 4, LANE_H);
-    if (sel){ ctx.fillStyle = rgba(C.acc, 0.85); ctx.fillRect(4, y, 2, LANE_H); }
+    ctx.fillStyle = rgba(t.color || '#7c6cff', sel ? 0.2 : 0.08); ctx.fillRect(0, y, LW, LH);
+    ctx.fillStyle = t.color || '#7c6cff'; ctx.fillRect(0, y, 4, LH);
+    if (sel){ ctx.fillStyle = rgba(C.acc, 0.85); ctx.fillRect(4, y, 2, LH); }
+    const cy = y + LH / 2;
     const name = String(t.name || '音轨');
     ctx.fillStyle = C.txt; ctx.font = '600 13px ui-sans-serif, system-ui, sans-serif'; ctx.textBaseline = 'middle';
-    ctx.fillText(name, 14, y + 19, LW - 86);
+    ctx.fillText(name, 14, cy - 8, LW - 86);
     const role = ROLES[t.role] || ROLES.custom;
     const roleName = t.kind === 'drum' ? '鼓组' : (role ? role.name : '音轨');
     ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = C.mut;
-    ctx.fillText(roleName + ' · ' + (t.notes ? t.notes.length : 0) + ' 音', 14, y + 38, LW - 20);
+    ctx.fillText(roleName + ' · ' + (t.notes ? t.notes.length : 0) + ' 音', 14, cy + 10, LW - 20);
     const btns = trackButtonRects(view, ti);
     drawTrackToggle(ctx, btns.mute, 'M', !!t.mute, C.warn, C);
     drawTrackToggle(ctx, btns.solo, 'S', !!t.solo, C.good, C);
-    ctx.strokeStyle = rgba('#ffffff', 0.07); ctx.beginPath(); ctx.moveTo(0, y + LANE_H + LANE_GAP / 2); ctx.lineTo(LW, y + LANE_H + LANE_GAP / 2); ctx.stroke();
+    ctx.strokeStyle = rgba('#ffffff', 0.07); ctx.beginPath(); ctx.moveTo(0, y + LH + LANE_GAP / 2); ctx.lineTo(LW, y + LH + LANE_GAP / 2); ctx.stroke();
   }
   ctx.restore();
   ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(LW - 0.5, RULER_H); ctx.lineTo(LW - 0.5, H); ctx.stroke();
-  drawTimeGrid(ctx, W, H, view, C, RULER_H, H);
   drawRuler(ctx, W, view, C);
-  drawPlayhead(ctx, W, H, view, playTime, C, RULER_H, H);
-  if (!model.tracks.length){
+  drawPlayhead(ctx, W, H, view, playTime, C, RULER_H, nTracks ? laneBottom : H);
+  if (!nTracks){
     ctx.fillStyle = C.mut; ctx.font = '13px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('还没有音轨：用「AI 作曲」生成，或点上方 +旋律/+鼓组 添加', W / 2, H / 2); ctx.textAlign = 'left';
   }

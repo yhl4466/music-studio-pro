@@ -55,7 +55,15 @@ export function buildDawModel(){
     const t = list[ti];
     const notes = Array.isArray(t.notes) ? t.notes : [];
     const range = (t && t.kind === 'drum') ? { lo: 0, hi: DRUM_KIT_MIDI.length - 1, drum: true } : trackPitchRange(t);
-    tracks.push({ ti, t, notes, range });
+    let pitchRows = null;
+    if (t && t.kind === 'drum'){
+      pitchRows = DRUM_KIT_MIDI.map((_, i) => i);
+    } else {
+      const seen = new Set();
+      for (const n of notes) seen.add(Math.round(+n.pitch || 0));
+      pitchRows = Array.from(seen).sort((a, b) => a - b);
+    }
+    tracks.push({ ti, t, notes, range, pitchRows });
     for (const n of notes){
       events.push({ key: n.id || n, ti, note: n, track: t, start: +n.start || 0, dur: +n.dur || 0, pitch: Math.round(n.pitch), vel: +n.vel || 0.8 });
     }

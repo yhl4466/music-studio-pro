@@ -6,7 +6,7 @@ import { Play, rebuildEvents, seekToTime } from '../audio/engine.js';
 import { followOn, setFollowOn, updatePos } from './seek.js';
 import { beginEdit, commitEdit, markDirtyUI } from '../io/project.js';
 import { buildDawModel, pianoRange, midiName, snapTime, beatSec } from '../daw/model.js';
-import { drawDawStatic, drawDawPlayhead, leftWidth, RULER_H, LANE_H, LANE_GAP, VEL_H, pianoRowHeight } from '../daw/render.js';
+import { drawDawStatic, drawDawPlayhead, leftWidth, RULER_H, LANE_GAP, VEL_H, pianoRowHeight, laneHeight } from '../daw/render.js';
 import { bindDawInteractions } from '../daw/interact.js';
 
 let inited = false, els = null, interact = null, model = null;
@@ -15,6 +15,7 @@ const view = {
   mode: 'arrange', pps: 60, scrollX: 0, scrollY: 0, selection: new Set(), snap: 'off',
   marquee: null, curTime: 0, fitted: false, clipboard: [],
   headerW: null, keyW: null,   // 左侧轨道头 / 钢琴键盘宽度（拖动分隔条调整；null = 默认）
+  laneH: null,                 // 编排泳道高度（updateSpacer 按画布高度/轨道数自适应）
 };
 function updateTabUI(){
   if (!els) return;
@@ -25,7 +26,7 @@ function updateTabUI(){
 }
 function contentHeight(){
   if (!model) return 300;
-  if (view.mode === 'arrange') return model.tracks.length * (LANE_H + LANE_GAP) + 24;
+  if (view.mode === 'arrange') return model.tracks.length * (laneHeight(view) + LANE_GAP) + 24;
   const info = model.tracks[model.selectedTrack];
   if (!info) return 300;
   const r = pianoRange(info.t);
@@ -34,6 +35,11 @@ function contentHeight(){
 function updateSpacer(){
   if (!els || !model) return;
   const st = Math.max(1, els.stage.clientWidth), sh = Math.max(1, els.stage.clientHeight);
+  if (view.mode === 'arrange'){
+    const n = Math.max(1, model.tracks.length);
+    const fit = Math.floor((Math.max(240, sh) - RULER_H - 24 - (n - 1) * LANE_GAP) / n);
+    view.laneH = clamp(fit, 96, 220);
+  }
   const cw = leftWidth(view) + Math.max(8, model.duration) * view.pps + 80;
   const ch = Math.max(sh, contentHeight());
   els.spacer.style.width = Math.max(st, cw) + 'px';
