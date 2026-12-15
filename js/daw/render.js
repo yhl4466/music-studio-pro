@@ -1,10 +1,11 @@
 /* [daw/render.js] 单 Canvas 绘图：编排泳道（所有轨）+ 半音钢琴卷帘（选中轨）+ 力度条。 */
 import { KIT_COLORS } from '../audio/drum.js';
-import { noteNameOf } from '../core/theory.js';
+import { noteNameOf, ROLES } from '../core/theory.js';
 import { DRUM_KIT_MIDI } from '../core/daw-state.js';
 import { beatSec, barSec, pianoRange, trackPitchRange } from './model.js';
 
-export const LABW = 150;
+export const LABW = 176;   // 编排：左侧轨道头宽度
+export const KEYW = 92;    // 钢琴卷帘：左侧键盘/音名宽度（不再占用轨道头的宽度）
 export const RULER_H = 28;
 export const LANE_H = 64;
 export const LANE_GAP = 6;
@@ -35,9 +36,24 @@ export function fmtTimeShort(sec){
   return m + ':' + (r < 10 ? '0' + r : r);
 }
 
-export function timeToX(t, view){ return LABW + (+t || 0) * view.pps - view.scrollX; }
-export function xToTime(x, view){ return (x - LABW + view.scrollX) / Math.max(1e-6, view.pps); }
+/* 左栏宽度可由用户拖动分隔条调整（view.headerW / view.keyW；未设置时用默认） */
+export function leftWidth(view){
+  if (view && view.mode === 'piano'){ const w = +view.keyW; return (view.keyW != null && isFinite(w)) ? Math.max(60, Math.min(220, w)) : KEYW; }
+  if (view && view.headerW != null){ const w = +view.headerW; if (isFinite(w)) return Math.max(132, Math.min(340, w)); }
+  return LABW;
+}
+export function timeToX(t, view){ return leftWidth(view) + (+t || 0) * view.pps - view.scrollX; }
+export function xToTime(x, view){ return (x - leftWidth(view) + view.scrollX) / Math.max(1e-6, view.pps); }
 export function laneY(ti, view){ return RULER_H + 8 + ti * (LANE_H + LANE_GAP) - view.scrollY; }
+/* 编排轨道头里 M/S 按钮的矩形（绘图与点击共用同一几何；不用文字坐标猜命中区） */
+export function trackButtonRects(view, ti){
+  const LW = leftWidth(view);
+  const y = laneY(ti, view);
+  return {
+    mute: { x: LW - 64, y: y + 9, w: 26, h: 22 },
+    solo: { x: LW - 34, y: y + 9, w: 26, h: 22 },
+  };
+}
 export function arrangementLaneAt(model, view, y){
   const cy = y - RULER_H + view.scrollY - 8;
   const i = Math.floor(cy / (LANE_H + LANE_GAP));
@@ -127,34 +143,41 @@ function colors(){
   return {
     bg: cv('--bg0', '#0b0d10'), card: cv('--card', '#14171c'), txt: cv('--txt', '#e8edf5'),
     mut: cv('--mut', '#8a94a6'), dim: cv('--dim', '#5f6978'), line: cv('--line', '#222831'), acc: cv('--acc', '#7c6cff'),
+    warn: cv('--warn', '#ffb020'), good: cv('--good', '#5ee08a'),
   };
 }
 function drawRuler(ctx, W, view, C){
+  const LW = leftWidth(view);
   ctx.fillStyle = C.card; ctx.fillRect(0, 0, W, RULER_H);
-  ctx.save(); ctx.beginPath(); ctx.rect(LABW, 0, Math.max(0, W - LABW), RULER_H); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(LW, 0, Math.max(0, W - LW), RULER_H); ctx.clip();
   const P = view.pps;
-  const t0 = Math.max(0, (view.scrollX - 60) / P), t1 = (view.scrollX + Math.max(1, W - LABW) + 60) / P;
+  const t0 = Math.max(0, (view.scrollX - 60) / P), t1 = (view.scrollX + Math.max(1, W - LW) + 60) / P;
   const major = tickStep(P);
   ctx.font = '11px ui-monospace, monospace'; ctx.textBaseline = 'middle';
   for (let t = Math.max(0, Math.floor(t0 / major) * major); t <= t1; t += major){
     const x = timeToX(t, view);
-    if (x < LABW - 2 || x > W + 2) continue;
+    if (x < LW - 2 || x > W + 2) continue;
     ctx.strokeStyle = rgba('#ffffff', 0.25); ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, RULER_H - 6); ctx.lineTo(Math.round(x) + 0.5, RULER_H); ctx.stroke();
     ctx.fillStyle = C.mut; ctx.fillText(major < 1 ? fmtTime(t) : fmtTimeShort(t), x + 4, RULER_H / 2);
   }
   ctx.restore();
-  ctx.fillStyle = C.card; ctx.fillRect(0, 0, LABW, RULER_H);
+  ctx.fillStyle = C.card; ctx.fillRect(0, 0, LW, RULER_H);
   ctx.fillStyle = C.mut; ctx.font = '600 11px ui-sans-serif, system-ui, sans-serif'; ctx.textBaseline = 'middle';
-  ctx.fillText(view.mode === 'piano' ? '钢琴卷帘 · 秒' : '编排 · 秒', 12, RULER_H / 2);
+  ctx.fillText(view.mode === 'piano' ? '钢琴卷帘' : '编排 · 秒', 12, RULER_H / 2);
+  /* 分隔条把手：提示可在标尺高度处拖动左栏宽度 */
+  ctx.fillStyle = rgba(C.mut, 0.55);
+  ctx.fillRect(LW - 8, RULER_H / 2 - 6, 2, 12);
+  ctx.fillRect(LW - 5, RULER_H / 2 - 4, 2, 8);
   ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(0, RULER_H - 0.5); ctx.lineTo(W, RULER_H - 0.5); ctx.stroke();
 }
 function drawTimeGrid(ctx, W, H, view, C, y0, y1){
+  const LW = leftWidth(view);
   const P = view.pps;
-  const t0 = Math.max(0, (view.scrollX - 40) / P), t1 = (view.scrollX + Math.max(1, W - LABW) + 40) / P;
+  const t0 = Math.max(0, (view.scrollX - 40) / P), t1 = (view.scrollX + Math.max(1, W - LW) + 40) / P;
   const major = tickStep(P), minor = major / 5;
-  ctx.save(); ctx.beginPath(); ctx.rect(LABW, y0, Math.max(0, W - LABW), Math.max(0, y1 - y0)); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(LW, y0, Math.max(0, W - LW), Math.max(0, y1 - y0)); ctx.clip();
   for (let t = Math.max(0, Math.floor(t0 / minor) * minor); t <= t1; t += minor){
-    const x = timeToX(t, view); if (x < LABW - 1 || x > W + 1) continue;
+    const x = timeToX(t, view); if (x < LW - 1 || x > W + 1) continue;
     const isMajor = Math.abs(t / major - Math.round(t / major)) < 1e-6;
     ctx.strokeStyle = isMajor ? rgba('#ffffff', 0.13) : rgba('#ffffff', 0.035);
     ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, y0); ctx.lineTo(Math.round(x) + 0.5, y1); ctx.stroke();
@@ -165,7 +188,7 @@ function drawTimeGrid(ctx, W, H, view, C, y0, y1){
     if (beat * P >= 8){
       const bar = barSec();
       for (let t = Math.max(0, Math.floor(t0 / beat) * beat); t <= t1; t += beat){
-        const x = timeToX(t, view); if (x < LABW - 1 || x > W + 1) continue;
+        const x = timeToX(t, view); if (x < LW - 1 || x > W + 1) continue;
         const isBar = Math.abs(t / bar - Math.round(t / bar)) < 1e-6;
         ctx.strokeStyle = rgba('#ffffff', isBar ? 0.16 : 0.055);
         ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, y0); ctx.lineTo(Math.round(x) + 0.5, y1); ctx.stroke();
@@ -175,38 +198,50 @@ function drawTimeGrid(ctx, W, H, view, C, y0, y1){
   ctx.restore();
 }
 function drawPlayhead(ctx, W, H, view, playTime, C, y0, y1){
+  const LW = leftWidth(view);
   const x = timeToX(playTime, view);
-  if (x < LABW || x > W) return;
-  ctx.save(); ctx.beginPath(); ctx.rect(LABW, y0, Math.max(0, W - LABW), Math.max(0, y1 - y0)); ctx.clip();
+  if (x < LW || x > W) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(LW, y0, Math.max(0, W - LW), Math.max(0, y1 - y0)); ctx.clip();
   ctx.strokeStyle = rgba(C.acc, 0.95); ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, y0); ctx.lineTo(Math.round(x) + 0.5, y1); ctx.stroke();
   ctx.fillStyle = C.acc; ctx.beginPath(); ctx.moveTo(x - 5, y0); ctx.lineTo(x + 5, y0); ctx.lineTo(x, y0 + 7); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
 
+function drawTrackToggle(ctx, r, label, on, activeCol, C){
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(r.x, r.y, r.w, r.h, 5); else ctx.rect(r.x, r.y, r.w, r.h);
+  ctx.fillStyle = on ? activeCol : 'rgba(255,255,255,0.06)'; ctx.fill();
+  ctx.strokeStyle = on ? activeCol : 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = on ? '#081018' : C.mut;
+  ctx.font = '700 11px ui-sans-serif, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 0.5);
+  ctx.textAlign = 'left';
+}
 /* 编排视图 */
 function drawArrange(ctx, W, H, model, view, C, playTime){
+  const LW = leftWidth(view);
   const P = view.pps, t0 = Math.max(0, (view.scrollX - 40) / P), t1 = (view.scrollX + W + 40) / P;
   const contentH = model.tracks.length * (LANE_H + LANE_GAP) + 16;
-  ctx.save(); ctx.beginPath(); ctx.rect(LABW, RULER_H, Math.max(0, W - LABW), Math.max(0, H - RULER_H)); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(LW, RULER_H, Math.max(0, W - LW), Math.max(0, H - RULER_H)); ctx.clip();
   for (let ti = 0; ti < model.tracks.length; ti++){
     const info = model.tracks[ti]; const t = info.t;
     const y = laneY(ti, view);
     if (y + LANE_H < RULER_H || y > H) continue;
     const sel = model.selectedTrack === ti;
     ctx.fillStyle = rgba(t.color || '#7c6cff', sel ? 0.11 : 0.055);
-    ctx.fillRect(LABW, y, Math.max(0, W - LABW), LANE_H);
+    ctx.fillRect(LW, y, Math.max(0, W - LW), LANE_H);
     ctx.fillStyle = rgba(t.color || '#7c6cff', sel ? 0.2 : 0.1);
-    ctx.fillRect(LABW, y, Math.max(0, W - LABW), 16);
+    ctx.fillRect(LW, y, Math.max(0, W - LW), 16);
     ctx.strokeStyle = rgba(t.color || '#7c6cff', sel ? 0.55 : 0.22);
-    ctx.lineWidth = sel ? 1.5 : 1; ctx.strokeRect(LABW + 0.5, y + 0.5, Math.max(0, W - LABW - 1), LANE_H - 1);
+    ctx.lineWidth = sel ? 1.5 : 1; ctx.strokeRect(LW + 0.5, y + 0.5, Math.max(0, W - LW - 1), LANE_H - 1);
     /* 该轨音符条（纵向按音高分布） */
     for (const ev of model.events){
       if (ev.ti !== ti) continue;
       if (ev.start > t1 || ev.start + ev.dur < t0) continue;
       const r = arrangeNoteRect(ev, info, view);
-      const x1 = Math.max(LABW, r.x1), x2 = Math.min(W, r.x2);
-      if (x2 < LABW || x1 > W) continue;
+      const x1 = Math.max(LW, r.x1), x2 = Math.min(W, r.x2);
+      if (x2 < LW || x1 > W) continue;
       const col = t.kind === 'drum' ? drumColor(ev.pitch) : (t.color || '#7c6cff');
       const isSel = view.selection && view.selection.has(ev.note.id);
       ctx.fillStyle = rgba(col, 0.55 + 0.4 * ev.vel);
@@ -219,24 +254,29 @@ function drawArrange(ctx, W, H, model, view, C, playTime){
   }
   ctx.restore();
   /* 左侧轨道头（固定） */
-  ctx.fillStyle = C.card; ctx.fillRect(0, RULER_H, LABW, Math.max(0, H - RULER_H));
-  ctx.save(); ctx.beginPath(); ctx.rect(0, RULER_H, LABW, Math.max(0, H - RULER_H)); ctx.clip();
+  ctx.fillStyle = C.card; ctx.fillRect(0, RULER_H, LW, Math.max(0, H - RULER_H));
+  ctx.save(); ctx.beginPath(); ctx.rect(0, RULER_H, LW, Math.max(0, H - RULER_H)); ctx.clip();
   for (let ti = 0; ti < model.tracks.length; ti++){
     const info = model.tracks[ti], t = info.t; const y = laneY(ti, view);
     if (y + LANE_H < RULER_H || y > H) continue;
     const sel = model.selectedTrack === ti;
-    ctx.fillStyle = rgba(t.color || '#7c6cff', sel ? 0.2 : 0.08); ctx.fillRect(0, y, LABW, LANE_H);
+    ctx.fillStyle = rgba(t.color || '#7c6cff', sel ? 0.2 : 0.08); ctx.fillRect(0, y, LW, LANE_H);
     ctx.fillStyle = t.color || '#7c6cff'; ctx.fillRect(0, y, 4, LANE_H);
-    ctx.fillStyle = C.txt; ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(t.name || '音轨'), 12, y + 16, LABW - 60);
+    if (sel){ ctx.fillStyle = rgba(C.acc, 0.85); ctx.fillRect(4, y, 2, LANE_H); }
+    const name = String(t.name || '音轨');
+    ctx.fillStyle = C.txt; ctx.font = '600 13px ui-sans-serif, system-ui, sans-serif'; ctx.textBaseline = 'middle';
+    ctx.fillText(name, 14, y + 19, LW - 86);
+    const role = ROLES[t.role] || ROLES.custom;
+    const roleName = t.kind === 'drum' ? '鼓组' : (role ? role.name : '音轨');
     ctx.font = '10px ui-monospace, monospace'; ctx.fillStyle = C.mut;
-    ctx.fillText((t.kind === 'drum' ? 'DRUM' : (t.engine || 'synth').toUpperCase()) + ' · ' + (t.notes ? t.notes.length : 0) + ' 音', 12, y + 34, LABW - 20);
-    if (t.mute){ ctx.fillStyle = C.dim; ctx.fillText('MUTE', 12, y + 50); }
-    if (t.solo){ ctx.fillStyle = C.acc; ctx.fillText('SOLO', 52, y + 50); }
-    ctx.strokeStyle = rgba('#ffffff', 0.07); ctx.beginPath(); ctx.moveTo(0, y + LANE_H + LANE_GAP / 2); ctx.lineTo(LABW, y + LANE_H + LANE_GAP / 2); ctx.stroke();
+    ctx.fillText(roleName + ' · ' + (t.notes ? t.notes.length : 0) + ' 音', 14, y + 38, LW - 20);
+    const btns = trackButtonRects(view, ti);
+    drawTrackToggle(ctx, btns.mute, 'M', !!t.mute, C.warn, C);
+    drawTrackToggle(ctx, btns.solo, 'S', !!t.solo, C.good, C);
+    ctx.strokeStyle = rgba('#ffffff', 0.07); ctx.beginPath(); ctx.moveTo(0, y + LANE_H + LANE_GAP / 2); ctx.lineTo(LW, y + LANE_H + LANE_GAP / 2); ctx.stroke();
   }
   ctx.restore();
-  ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(LABW - 0.5, RULER_H); ctx.lineTo(LABW - 0.5, H); ctx.stroke();
+  ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(LW - 0.5, RULER_H); ctx.lineTo(LW - 0.5, H); ctx.stroke();
   drawTimeGrid(ctx, W, H, view, C, RULER_H, H);
   drawRuler(ctx, W, view, C);
   drawPlayhead(ctx, W, H, view, playTime, C, RULER_H, H);
@@ -249,6 +289,7 @@ function drawArrange(ctx, W, H, model, view, C, playTime){
 
 /* 钢琴卷帘 + 力度条 */
 function drawPiano(ctx, W, H, model, view, C, playTime){
+  const LW = leftWidth(view);
   const ti = model.selectedTrack;
   const info = model.tracks[ti];
   if (!info){
@@ -266,27 +307,30 @@ function drawPiano(ctx, W, H, model, view, C, playTime){
     const pitch = range.hi - r; const y = RULER_H + r * ROW_H - view.scrollY;
     const black = !!BLACK_PC[((pitch % 12) + 12) % 12];
     ctx.fillStyle = black ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.055)';
-    ctx.fillRect(LABW, y, Math.max(0, W - LABW), ROW_H - 1);
+    ctx.fillRect(LW, y, Math.max(0, W - LW), ROW_H - 1);
     const isC = ((pitch % 12) + 12) % 12 === 0;
-    ctx.fillStyle = isC ? rgba('#ffffff', 0.08) : rgba('#ffffff', 0.03);
-    ctx.fillRect(0, y, LABW, ROW_H - 1);
+    /* 左侧钢琴键：白键亮、黑键暗；C 行更明显 */
+    ctx.fillStyle = black ? rgba(C.txt, 0.045) : (isC ? rgba(C.txt, 0.16) : rgba(C.txt, 0.10));
+    ctx.fillRect(0, y, LW, ROW_H - 1);
+    if (black){ ctx.fillStyle = rgba(C.bg, 0.35); ctx.fillRect(LW - 22, y + 1, 22, ROW_H - 3); }
     ctx.strokeStyle = rgba(C.line, 0.8); ctx.beginPath(); ctx.moveTo(0, Math.round(y + ROW_H) - 0.5); ctx.lineTo(W, Math.round(y + ROW_H) - 0.5); ctx.stroke();
+    if (isC){ ctx.strokeStyle = rgba(C.txt, 0.16); ctx.beginPath(); ctx.moveTo(0, Math.round(y + ROW_H) - 0.5); ctx.lineTo(LW, Math.round(y + ROW_H) - 0.5); ctx.stroke(); }
     ctx.fillStyle = black ? C.dim : (isC ? C.txt : C.mut);
     ctx.font = (isC ? '600 ' : '') + '11px ui-monospace, monospace'; ctx.textBaseline = 'middle';
-    ctx.fillText(noteNameOf(pitch), 12, y + ROW_H / 2);
+    ctx.fillText(noteNameOf(pitch), 10, y + ROW_H / 2);
   }
   /* 内容区：网格与音符 */
-  ctx.save(); ctx.beginPath(); ctx.rect(LABW, RULER_H, Math.max(0, W - LABW), Math.max(0, pianoH - RULER_H)); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(LW, RULER_H, Math.max(0, W - LW), Math.max(0, pianoH - RULER_H)); ctx.clip();
   drawTimeGrid(ctx, W, pianoH, view, C, RULER_H, pianoH);
   for (const ev of model.events){
     if (ev.ti !== ti) continue;
     if (ev.start > t1 || ev.start + ev.dur < t0) continue;
     const r = pianoNoteRect(ev, range, view);
     if (!r) continue;
-    if (r.x2 < LABW || r.x1 > W || r.y > pianoH || r.y + r.h < RULER_H) continue;
+    if (r.x2 < LW || r.x1 > W || r.y > pianoH || r.y + r.h < RULER_H) continue;
     const col = t.kind === 'drum' ? drumColor(ev.pitch) : (t.color || '#7c6cff');
     const isSel = view.selection && view.selection.has(ev.note.id);
-    const x1 = Math.max(LABW, r.x1), x2 = Math.min(W, r.x2);
+    const x1 = Math.max(LW, r.x1), x2 = Math.min(W, r.x2);
     const y = Math.round(r.y), h = Math.max(6, r.h), w = Math.max(2, x2 - x1), rad = Math.min(4, w / 2, h / 2);
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(x1, y, w, h, rad); else ctx.rect(x1, y, w, h);
@@ -300,12 +344,12 @@ function drawPiano(ctx, W, H, model, view, C, playTime){
     ctx.strokeStyle = rgba(C.acc, 0.7); ctx.strokeRect(x + 0.5, y + 0.5, Math.max(0, w - 1), Math.max(0, h - 1));
   }
   ctx.restore();
-  ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(LABW - 0.5, RULER_H); ctx.lineTo(LABW - 0.5, pianoH); ctx.stroke();
+  ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(LW - 0.5, RULER_H); ctx.lineTo(LW - 0.5, pianoH); ctx.stroke();
   /* 力度条（固定在底部） */
   ctx.fillStyle = C.card; ctx.fillRect(0, velTop, W, VEL_H);
   ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(0, velTop + 0.5); ctx.lineTo(W, velTop + 0.5); ctx.stroke();
   ctx.fillStyle = C.mut; ctx.font = '600 11px ui-sans-serif, system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillText('力度', 12, velTop + 16);
-  ctx.save(); ctx.beginPath(); ctx.rect(LABW, velTop + 5, Math.max(0, W - LABW), VEL_H - 10); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(LW, velTop + 5, Math.max(0, W - LW), VEL_H - 10); ctx.clip();
   for (const ev of model.events){
     if (ev.ti !== ti) continue;
     if (ev.start > t1 || ev.start < t0) continue;

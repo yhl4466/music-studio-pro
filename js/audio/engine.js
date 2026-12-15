@@ -79,8 +79,20 @@ export function setLoopOn(v){ loopOn = !!v; }
 export const LOOKAHEAD_S = 0.7;
 export const START_LEAD = 0.1;
 export function lookaheadSec(){ return (proj.duration || 0) > 120 ? 1.0 : LOOKAHEAD_S; }
+/* 节拍器独立排程：只依赖自己的 _metroNext 与播放位置，和音符调度（_lastNoteSched）互不影响。
+   返回本 tick 应排的拍点及下一拍位置，便于回归测试。 */
+export function nextMetroBeats(metroNext, playPos, ahead, beat){
+  const step = Math.max(0.05, +beat || 0.5);
+  let t = +metroNext || 0;
+  if (t < playPos - 1e-6) t = Math.ceil((playPos - 1e-6) / step) * step;
+  const beats = [];
+  while (t < ahead - 1e-9){ beats.push(t); t += step; }
+  return { beats, next: t };
+}
 
-let _schedToken = 0, _cursor = 0, _playPos = 0, _playCtx = 0, _lastSched = 0, _metroNext = 0;
+/* 注意：_lastNoteSched 只用于音符去重；节拍器必须用自己的 _metroNext 进度，
+   不能拿最近排入的音符起点来判断节拍器是否该响（未来音符提前排程会漏拍）。 */
+let _schedToken = 0, _cursor = 0, _playPos = 0, _playCtx = 0, _lastNoteSched = 0, _metroNext = 0;
 function songTimeNow(){
   if (!actx || !Play.playing) return Play.time;
   return _playPos + (actx.currentTime - _playCtx);
@@ -108,7 +120,7 @@ export function beginScheduling(){
     _playCtx = actx.currentTime;
     Play.startPos = _playPos; Play.startCtx = _playCtx;
     _cursor = lowerBound(noteList(), _playPos);
-    _lastSched = _playPos - 1e-6;
+    _lastNoteSched = _playPos - 1e-6;
     _metroNext = Math.ceil((_playPos - 1e-6) / Math.max(0.05, 60 / Math.max(1, proj.bpm || 120))) * Math.max(0.05, 60 / Math.max(1, proj.bpm || 120));
     Play.uiTime = _playPos;
     tickSched();
@@ -160,7 +172,7 @@ export function tickSched(){
     if (loopOn){
       /* 循环：跨过曲尾后从 0 重排（对齐到当前 tick，避免把开头音符当成迟到丢掉） */
       _playPos = 0; _playCtx = now; Play.startPos = 0; Play.startCtx = now;
-      Play.time = 0; t = 0; _cursor = 0; _lastSched = -1e-6;
+      Play.time = 0; t = 0; _cursor = 0; _lastNoteSched = -1e-6;
       _metroNext = 0;
     } else {
       Play.time = dur;
@@ -175,8 +187,8 @@ export function tickSched(){
   const due = [];
   while (_cursor < list.length && list[_cursor].start < ahead){
     const e = list[_cursor++];
-    if (e.start < _lastSched - 1e-6) continue;
-    _lastSched = e.start;
+    if (e.start < _lastNoteSched - 1e-6) continue;
+    _lastNoteSched = e.start;
     let when = _playCtx + (e.start - _playPos);
     if (when < _playPos + 0 || when < now - 0.35) continue;
     if (when < now) when = now + 0.004;
@@ -189,12 +201,12 @@ export function tickSched(){
   /* 节拍器（可选） */
   if (metroOn){
     const beat = 60 / Math.max(20, proj.bpm || 120);
-    while (_metroNext < ahead){
-      if (_metroNext >= _lastSched - 1e-6){
-        const when = _playCtx + (_metroNext - _playPos);
-        if (when >= now) metronomeClick(Math.max(when, now + 0.004), Math.round(_metroNext / beat) % Math.max(1, proj.meterN || 4) === 0);
-      }
-      _metroNext += beat;
+    const mb = nextMetroBeats(_metroNext, _playPos, ahead, beat);
+    _metroNext = mb.next;
+    for (const mt of mb.beats){
+      const when = _playCtx + (mt - _playPos);
+      /* 只跳过已经迟到太多的拍点；不再受音符调度进度影响 */
+      if (when >= now - 0.05) metronomeClick(Math.max(when, now + 0.004), Math.round(mt / beat) % Math.max(1, proj.meterN || 4) === 0);
     }
   }
   try{ playheadHooks.updatePos?.(Play.time) }catch(e){}

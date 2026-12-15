@@ -92,10 +92,27 @@ proj = {
   - AI 作曲/单轨重写/续写/风格迁移结束即转 notes；识别面板识别结果导入 notes；MIDI/WAV 导出、MIDI 导入、分享链接、自动保存、撤销均已按 notes 走通。
   - 可视化页接收 schema v2：`viz/data.js` 用 `normalizeDawProject`，`viz/audio.js` 按 notes 离线调度 + 进度，`viz/analyzer.js` 统计 notes。
 - **验收测试（2026-12-15）**：
-  - `test/audio-daw/daw-check.mjs`：18/18（默认 DAW、编排/钢琴卷帘渲染、拖音/时值/力度、撤销、创建/删除、复制粘贴、识别导入、AI、真实音频 RMS、时间显示、加轨）
+  - `test/audio-daw/daw-check.mjs`：19/19（默认 DAW、编排/钢琴卷帘渲染、轨道头 M/S、拖音/时值/力度、撤销、创建/删除、复制粘贴、识别导入、AI、真实音频 RMS、时间显示、加轨）
   - `test/audio-playback/playback-check.mjs`：20/20（首次/暂停恢复/停止/BPM/seek/快速重复/加轨/400 音符高密度/循环/自然收尾/连续 8 秒）
   - `test/audio-transcribe/e2e.mjs`：26/26（Basic Pitch 识别→面板编辑→notes 导入→MIDI/保存→播放→MP3/量化）
   - `test/audio-transcribe/regress-check.mjs`：9/9；`extra-check.mjs`：23/23；`formats-check.mjs`：6/6
   - `test/audio-separate/pipeline-check.mjs`：12/12；`separate-check.mjs`：11/11
   - 额外手工探针：旧网格工程迁移、分享链接往返、可视化页移交渲染（预渲染 22.4 秒 / 96 音符）、AI 在空工程上作曲、MIDI 导入、撤销恢复。
 - **说明**：旧网格测试改为新 DAW 断言；`?view=grid` 已移除；`css/timeline.css` 仍保留共享外壳样式（stageTop/topbar/hchip 等），不含运行时网格逻辑。
+
+## 8. 二轮修复（2026-12-15）
+
+- **MIDI 导出时值**：`notesOfTrack(t, ti, ppq)` 的第三参数统一为每四分音符 tick 数（PPQ）。
+  `tickPerSec = ppq × bpm / 60`；480 PPQ / 120 BPM → 960 ticks/s（修复原来再除以 4 导致时值缩短到 1/4）。
+- **长工程声部上限**：`synth.js` 不再读 `proj.steps`；改为 `isLongProject`（`duration ≥ 120s` 或音符总数 `≥ 1024`）触发 64 声部，否则 48；导出 `voiceLimit` 供测试。
+- **节拍器漏拍**：引擎把音符调度进度 `_lastNoteSched` 与节拍器进度 `_metroNext` 彻底分开，并抽出纯函数 `nextMetroBeats()`；
+  未来音符提前入队不会再跳过尚未到来的拍点。
+- **MIDI 变速曲目**：`parseMidi()` 保留完整 `tempos`（tick, usPerQuarter）与 `timeSigs`；`buildMidiTimeMap()`
+  按分段累计秒换算，`importMidiData()` 用 `secOf(off) - secOf(on)` 计算跨变速点音符的时值，并还原文件开头拍号。
+  导出仍以当前工程 BPM 写单速度（秒位置不漂移）。
+- **轨道头 / 键盘栏设计**：编排轨道头独立宽度（默认 176px，常显 M/S、角色与音符数），钢琴卷帘键盘栏独立宽度
+  （默认 92px）；可在标尺左栏边缘拖动分隔把手调整并持久化（`mpDawHeaderW` / `mpDawKeyW`）。
+- **新增验证**：
+  - `test/audio-daw/io-check.mjs`：15/15 —— JSON/MIDI/WAV 导出、JSON/MIDI 文件导入往返、自动保存、分享链接、
+    变速 MIDI Tempo Map、`voiceLimit`、`nextMetroBeats`；
+  - `test/audio-daw/daw-check.mjs`：19/19 —— 追加轨道头 M/S 点击测试与自适应左栏宽度坐标。

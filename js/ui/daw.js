@@ -6,7 +6,7 @@ import { Play, rebuildEvents, seekToTime } from '../audio/engine.js';
 import { followOn, setFollowOn, updatePos } from './seek.js';
 import { beginEdit, commitEdit, markDirtyUI } from '../io/project.js';
 import { buildDawModel, pianoRange, midiName, snapTime, beatSec } from '../daw/model.js';
-import { drawDaw, LABW, RULER_H, LANE_H, LANE_GAP, ROW_H, VEL_H } from '../daw/render.js';
+import { drawDaw, leftWidth, RULER_H, LANE_H, LANE_GAP, ROW_H, VEL_H } from '../daw/render.js';
 import { bindDawInteractions } from '../daw/interact.js';
 
 let inited = false, els = null, interact = null, model = null;
@@ -14,6 +14,7 @@ let lastInfoAt = 0;
 const view = {
   mode: 'arrange', pps: 60, scrollX: 0, scrollY: 0, selection: new Set(), snap: 'off',
   marquee: null, curTime: 0, fitted: false, clipboard: [],
+  headerW: null, keyW: null,   // 左侧轨道头 / 钢琴键盘宽度（拖动分隔条调整；null = 默认）
 };
 function updateTabUI(){
   if (!els) return;
@@ -33,7 +34,7 @@ function contentHeight(){
 function updateSpacer(){
   if (!els || !model) return;
   const st = Math.max(1, els.stage.clientWidth), sh = Math.max(1, els.stage.clientHeight);
-  const cw = LABW + Math.max(8, model.duration) * view.pps + 80;
+  const cw = leftWidth(view) + Math.max(8, model.duration) * view.pps + 80;
   const ch = Math.max(sh, contentHeight());
   els.spacer.style.width = Math.max(st, cw) + 'px';
   els.spacer.style.height = ch + 'px';
@@ -48,7 +49,7 @@ function draw(){
 }
 function fit(){
   if (!els || !model) return;
-  const w = Math.max(240, (els.stage.clientWidth || 800) - LABW - 24);
+  const w = Math.max(240, (els.stage.clientWidth || 800) - leftWidth(view) - 24);
   const dur = Math.max(8, model.duration || 8);
   view.pps = clamp(w / dur, 2, 800);
   els.scroll.scrollLeft = 0; view.scrollX = 0;
@@ -57,9 +58,10 @@ function fit(){
 function updateZoomLabel(){ if (els && els.zoomPct) els.zoomPct.textContent = Math.round(view.pps) + ' px/s'; }
 function zoomAt(factor, t){
   if (!els || !model) return;
-  const anchorX = LABW + (+t || 0) * view.pps - els.scroll.scrollLeft;
+  const LW = leftWidth(view);
+  const anchorX = LW + (+t || 0) * view.pps - els.scroll.scrollLeft;
   view.pps = clamp(view.pps * factor, 2, 2400);
-  els.scroll.scrollLeft = Math.max(0, LABW + (+t || 0) * view.pps - anchorX);
+  els.scroll.scrollLeft = Math.max(0, LW + (+t || 0) * view.pps - anchorX);
   view.scrollX = els.scroll.scrollLeft;
   updateSpacer(); draw(); updateZoomLabel();
 }
@@ -120,7 +122,7 @@ function refresh(full){
 function onTime(t){
   view.curTime = Math.max(0, +t || 0);
   if (followOn && els && model){
-    const w = Math.max(1, (els.stage.clientWidth || 0) - LABW);
+    const w = Math.max(1, (els.stage.clientWidth || 0) - leftWidth(view));
     if (w > 40){
       const rel = (view.curTime * view.pps - els.scroll.scrollLeft) / w;
       if (rel > 0.88 || rel < 0){ els.scroll.scrollLeft = Math.max(0, view.curTime * view.pps - w * 0.12); view.scrollX = els.scroll.scrollLeft; }
@@ -209,6 +211,10 @@ export function initDaw(){
   if (!els.pane || !els.stage || !els.canvas || !els.scroll) return;
   inited = true;
   try{ const s = localStorage.getItem('mpDawSnap'); if (els.snap && s && els.snap.querySelector('option[value="' + s + '"]')) els.snap.value = s; }catch(e){}
+  try{
+    const hw = +localStorage.getItem('mpDawHeaderW'); if (isFinite(hw) && hw) view.headerW = clamp(hw, 132, 340);
+    const kw = +localStorage.getItem('mpDawKeyW'); if (isFinite(kw) && kw) view.keyW = clamp(kw, 60, 220);
+  }catch(e){}
   view.snap = els.snap ? els.snap.value : 'off';
   updateTabUI();
   hooks.view = {
@@ -227,6 +233,8 @@ export function initDaw(){
     getPlayTime: () => (Play && Play.playing) ? Play.time : view.curTime,
     selectTrack, updateInfo, zoomAt, setMode, addNote,
     clipboard: view.clipboard,
+    layout: () => { updateSpacer(); draw(); },
+    saveLayout: () => { try{ localStorage.setItem('mpDawHeaderW', String(view.headerW || '')); localStorage.setItem('mpDawKeyW', String(view.keyW || '')); }catch(e){} },
   });
   if (els.tabArrange) els.tabArrange.onclick = () => setMode('arrange');
   if (els.tabPiano) els.tabPiano.onclick = () => setMode('piano');

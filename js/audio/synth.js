@@ -7,8 +7,16 @@ import { getTrackBus, noiseBuf, ensureAudio, setGate } from './master.js';
 /* ---------- 合成器音色 ---------- */
 export const VOICE_LIMIT=48; // 最大复音数（实时播放；超出时优先抢“其它轨的最弱音源”，绝不抢当前正在成组的和弦）
 /* 长曲（识别导入的多轨工程）音符密、延音长，48 声部会频繁抢音，
-   听感就是“播放不全”。长工程放宽到 64；短工程仍保持 48，避免低端机音频线程过载。 */
-function voiceLimit(){ return (proj&&proj.steps>=1024)?64:VOICE_LIMIT }
+   听感就是“播放不全”。长工程放宽到 64；短工程仍保持 48，避免低端机音频线程过载。
+   schema v2 没有 steps：按曲长（≥120 秒）或音符总数（≥1024）判断长工程。 */
+export function isLongProject(p){
+  const pr = p || proj || {};
+  if ((+pr.duration || 0) >= 120) return true;
+  let count = 0;
+  for (const t of (pr.tracks || [])) count += (t && Array.isArray(t.notes) ? t.notes.length : 0);
+  return count >= 1024;
+}
+export function voiceLimit(p){ return isLongProject(p || proj) ? 64 : VOICE_LIMIT }
 /* 为即将同时发声的一组音（如 4 音柱式/垫音）预留声部：
    先清理已结束音源，再优先抢其它轨最弱的音源腾出整组空间，
    避免出现“半截和弦”——同一个和弦里后触发的音把先触发的音抢掉。 */

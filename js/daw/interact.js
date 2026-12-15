@@ -1,7 +1,7 @@
 /* [daw/interact.js] 新版 DAW 交互：编排选轨、钢琴卷帘编辑（色半音/秒）、力度拖拽、复制粘贴/撤销。 */
 import { proj } from '../core/state.js';
 import { beginEdit, commitEdit } from '../io/project.js';
-import { LABW, RULER_H, ROW_H, VEL_H, LANE_H, LANE_GAP, hitTestNote, hitTestVelocity, velocityFromY, timeToX, xToTime, pianoPitchAtY, arrangeNoteRect, laneY } from './render.js';
+import { RULER_H, ROW_H, VEL_H, LANE_H, LANE_GAP, hitTestNote, hitTestVelocity, velocityFromY, timeToX, xToTime, pianoPitchAtY, arrangeNoteRect, leftWidth, trackButtonRects } from './render.js';
 import { beatSec, clampPitch, clampTime, clampDur, snapTime, pianoRange, extendTo } from './model.js';
 
 export function bindDawInteractions(deps){
@@ -30,19 +30,27 @@ export function bindDawInteractions(deps){
     if (e.button !== 0) return;
     const p = local(e); const model = getModel(); if (!model) return;
     const mod = e.shiftKey || e.ctrlKey || e.metaKey;
-    if (p.y < RULER_H && p.x >= LABW){
+    const LW = leftWidth(view);
+    /* 拖动左侧栏分隔条：调整轨道头 / 钢琴键盘宽度（只改视图，不进撤销栈） */
+    if (p.y <= RULER_H && p.y >= 4 && Math.abs(p.x - LW) <= 8){
+      e.preventDefault();
+      drag = { type: 'divider', startX: p.x, startW: LW, pointerId: e.pointerId };
+      try{ scrollEl.setPointerCapture(e.pointerId) }catch(err){}
+      setCursor('col-resize');
+      return;
+    }
+    if (p.y < RULER_H && p.x >= LW){
       e.preventDefault(); deps.seekToTime(xToTime(p.x, view)); return;
     }
-    if (p.x < LABW){
+    if (p.x < LW){
       if (view.mode === 'arrange'){
         const info = laneAt(model, p);
         if (info){
-          const laneTop = laneY(info.ti, view);
-          if (p.y >= laneTop + 38 && p.y <= laneTop + 56){
-            const t = proj.tracks[info.ti];
-            if (t && p.x < 42){ beginEdit(); t.mute = !t.mute; commitEdit(); refresh(); return; }
-            if (t && p.x >= 44 && p.x < 80){ beginEdit(); t.solo = !t.solo; commitEdit(); refresh(); return; }
-          }
+          const t = proj.tracks[info.ti];
+          const br = trackButtonRects(view, info.ti);
+          const inRect = r => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+          if (t && inRect(br.mute)){ beginEdit(); t.mute = !t.mute; commitEdit(); refresh(); return; }
+          if (t && inRect(br.solo)){ beginEdit(); t.solo = !t.solo; commitEdit(); refresh(); return; }
           if (proj.sel !== info.ti){ proj.sel = info.ti; deps.selectTrack && deps.selectTrack(info.ti); refresh(); }
         }
       }
@@ -120,13 +128,22 @@ export function bindDawInteractions(deps){
     if (!deps.isActive()) return;
     const p = local(e); const model = getModel(); if (!model) return;
     if (!drag){
-      if (p.x >= LABW && p.y >= RULER_H){
+      if (Math.abs(p.x - leftWidth(view)) <= 8 && p.y <= RULER_H && p.y >= 4){ setCursor('col-resize'); return; }
+      if (p.x >= leftWidth(view) && p.y >= RULER_H){
         const hit = hitTestNote(model, view, p.x, p.y, canvas.clientHeight || 0);
         setCursor(hit ? (view.mode === 'piano' && hit.edge ? 'ew-resize' : 'pointer') : (view.mode === 'piano' ? 'crosshair' : 'default'));
       } else setCursor('default');
       return;
     }
     const d = drag;
+    if (d.type === 'divider'){
+      const min = view.mode === 'piano' ? 60 : 132, max = view.mode === 'piano' ? 220 : 340;
+      const w = Math.max(min, Math.min(max, Math.round(d.startW + (p.x - d.startX))));
+      if (view.mode === 'piano') view.keyW = w; else view.headerW = w;
+      setCursor('col-resize');
+      deps.layout && deps.layout();
+      return;
+    }
     if (d.type === 'marquee'){
       d.x1 = p.x; d.y1 = p.y; view.marquee = { x0: d.x0, y0: d.y0, x1: d.x1, y1: d.y1 }; redraw(); return;
     }
@@ -166,6 +183,11 @@ export function bindDawInteractions(deps){
       }
       redraw(); deps.updateInfo && deps.updateInfo(); return;
     }
+    if (d.type === 'divider'){
+      deps.saveLayout && deps.saveLayout();
+      setCursor('default');
+      redraw(); return;
+    }
     if (!d.began) return;
     const model = getModel(); let maxEnd = 0;
     if (model) for (const ev of model.events) if (selIds().has(ev.note.id)) maxEnd = Math.max(maxEnd, ev.start + ev.dur);
@@ -175,7 +197,7 @@ export function bindDawInteractions(deps){
   function onDoubleClick(e){
     if (!deps.isActive()) return;
     const p = local(e); const model = getModel(); if (!model) return;
-    if (p.x < LABW || p.y < RULER_H) return;
+    if (p.x < leftWidth(view) || p.y < RULER_H) return;
     if (view.mode === 'arrange'){
       const info = laneAt(model, p);
       if (info){ if (proj.sel !== info.ti){ proj.sel = info.ti; deps.selectTrack && deps.selectTrack(info.ti); } deps.setMode && deps.setMode('piano'); }

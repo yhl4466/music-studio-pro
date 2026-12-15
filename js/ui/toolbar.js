@@ -224,7 +224,8 @@ export function showHelp(){
     <div class="small" style="line-height:1.9">
       ・ <b>编曲</b>标签：所有轨道各占一条泳道，横轴是秒（m:ss）；双击轨道/音符进入<b>钢琴卷帘</b>。<br>
       ・ <b>钢琴卷帘</b>：每行一个半音（MIDI 任意音高，不再受音阶/网格限制）；下面固定一条<b>力度</b>条，上下拖动改力度。<br>
-      ・ <b>拖动音符</b>=改起点+音高；<b>拖右缘</b>=改时值；<b>双击空白</b>=加音；<b>Delete</b>=删除；<b>Shift/框选</b>=多选；<b>Ctrl+C/V</b>=复制粘贴。<br>
+       ・ <b>拖动音符</b>=改起点+音高；<b>拖右缘</b>=改时值；<b>双击空白</b>=加音；<b>Delete</b>=删除；<b>Shift/框选</b>=多选；<b>Ctrl+C/V</b>=复制粘贴。<br>
+       ・ <b>左栏宽度</b>：拖动标尺左栏边缘的分隔把手，可调轨道头 / 钢琴键盘宽度；轨道头的 <b>M/S</b> 按钮常显可点。<br>
       ・ 顶部可设<b>吸附</b>（关 / 1/4 / 1/8 / 1/16 / 1/32；默认关=自由节奏）；量化/移调只作用于选中音符（没有选中=当前轨全部）。<br>
       ・ 点<b>秒标尺</b>/空白处定位；播放时播放头按音频时间推进；Ctrl+滚轮缩放、Shift+滚轮横滚；<b>跟随</b>自动滚屏。<br>
       ・ 轨道：顶部「轨道」下拉选中；+旋律轨/+鼓轨/删轨；M/S 在编曲轨头或右侧轨道面板；音色/音量/声像在右侧面板。<br>
@@ -239,7 +240,8 @@ export function showHelp(){
     <div class="small" style="line-height:1.9">
       ・ 右侧「AI 作曲」一键生成多轨编曲（规则算法，本地、离线），生成后立即变成时间音符可编辑。<br>
       ・ 音乐可视化与主工作站共享同一套音频数据（notes）。<br>
-      ・ 菜单可导出 WAV/MIDI、保存/分享工程、导入工程/MIDI；<b>Ctrl+Z / Ctrl+Shift+Z</b> 撤销重做，<b>Ctrl+S</b> 立即保存。<br>
+      ・ 菜单可导出 WAV/MIDI、保存/分享工程、导入工程/MIDI；MIDI 导入支持文件内 Tempo Map（变速曲目按各段速度换算为秒），导出按当前工程 BPM 写入单个速度。<br>
+      ・ <b>Ctrl+Z / Ctrl+Shift+Z</b> 撤销重做，<b>Ctrl+S</b> 立即保存。<br>
     </div>
     ${sponsorBlock()}
     <div style="margin-top:14px;text-align:right"><button class="btn acc" id="helpClose">开始创作 ${icon('music')}</button></div>`;

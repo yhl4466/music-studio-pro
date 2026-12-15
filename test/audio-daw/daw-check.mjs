@@ -23,6 +23,13 @@ try {
   check('默认进入 DAW，数据为 schema v2 notes（无 pat/prec/steps）', init.schema === 2 && init.tracks === 4 && init.notes > 0 && !init.hasPat && !init.hasPrec && !init.hasSteps, JSON.stringify(init));
   check('Canvas 尺寸正常、编排视图默认', init.cw > 200 && init.ch > 200 && init.mode === 'arrange', JSON.stringify(init));
   check('时间显示为秒（0:00.0 / 总长）', /^0:00\.0$/.test(init.label) && /0:19/.test(init.seek), init.label + ' | ' + init.seek);
+  /* 轨道头 M/S 按钮：始终可见、命中区与 label 同源（trackButtonRects） */
+  const btns = JSON.parse(await p.eval(`(async()=>{const D=await import('/js/ui/daw.js'),R=await import('/js/daw/render.js');const c=document.getElementById('dawCanvas').getBoundingClientRect();const b=R.trackButtonRects(D.dawView,0);return JSON.stringify({mute:{x:c.left+b.mute.x+b.mute.w/2,y:c.top+b.mute.y+b.mute.h/2},solo:{x:c.left+b.solo.x+b.solo.w/2,y:c.top+b.solo.y+b.solo.h/2}})})()`));
+  await click(btns.mute.x, btns.mute.y); await click(btns.solo.x, btns.solo.y);
+  const msOn = JSON.parse(await p.eval(`(async()=>{const S=await import('/js/core/state.js');return JSON.stringify({mute:S.proj.tracks[0].mute,solo:S.proj.tracks[0].solo})})()`));
+  await click(btns.mute.x, btns.mute.y); await click(btns.solo.x, btns.solo.y);
+  const msOff = JSON.parse(await p.eval(`(async()=>{const S=await import('/js/core/state.js');return JSON.stringify({mute:S.proj.tracks[0].mute,solo:S.proj.tracks[0].solo})})()`));
+  check('轨道头 M/S 按钮可点击并恢复', msOn.mute === true && msOn.solo === true && msOff.mute === false && msOff.solo === false, JSON.stringify({ msOn, msOff }));
   /* 选择主旋律轨并打开钢琴卷帘 */
   await p.eval(`(()=>{const s=document.getElementById('dawTrackSel');s.value='3';s.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('dawViewPiano').click()})()`);
   await sleep(500);
@@ -52,7 +59,7 @@ try {
   check('力度条拖动改 velocity', Math.abs(vel.vel - vr.vel) > 0.15, JSON.stringify({vel,vr}));
   await p.eval(`document.getElementById('undoBtn').click()`); await sleep(300);
   /* 双击空白创建 + Delete */
-  const ec = JSON.parse(await p.eval(`(async()=>{const D=await import('/js/ui/daw.js'),R=await import('/js/daw/render.js'),MD=await import('/js/daw/model.js'),S=await import('/js/core/state.js');const t=S.proj.tracks[3],range=MD.pianoRange(t);const c=document.getElementById('dawCanvas').getBoundingClientRect();const x=132+12*D.dawView.pps-D.dawView.scrollX;const y=R.pianoRowY(73,range,D.dawView)+9;return JSON.stringify({x:c.left+x,y:c.top+y})})()`));
+  const ec = JSON.parse(await p.eval(`(async()=>{const D=await import('/js/ui/daw.js'),R=await import('/js/daw/render.js'),MD=await import('/js/daw/model.js'),S=await import('/js/core/state.js');const t=S.proj.tracks[3],range=MD.pianoRange(t);const c=document.getElementById('dawCanvas').getBoundingClientRect();const x=R.leftWidth(D.dawView)+12*D.dawView.pps-D.dawView.scrollX;const y=R.pianoRowY(73,range,D.dawView)+9;return JSON.stringify({x:c.left+x,y:c.top+y})})()`));
   const beforeCreate = JSON.parse(await p.eval(`(async()=>{const S=await import('/js/core/state.js');return JSON.stringify({n:S.proj.tracks[3].notes.length})})()`));
   await dbl(ec.x, ec.y);
   const created = JSON.parse(await p.eval(`(async()=>{const S=await import('/js/core/state.js');const n=S.proj.tracks[3].notes;return JSON.stringify({n:n.length,last:n[n.length-1]&&{start:+n[n.length-1].start.toFixed(2),pitch:n[n.length-1].pitch}})})()`));
@@ -85,7 +92,9 @@ try {
   pt = JSON.parse(await p.eval(`(async()=>{const E=await import('/js/audio/engine.js'),D=await import('/js/ui/daw.js');return JSON.stringify({playing:E.Play.playing,time:+E.Play.time.toFixed(2),cur:+D.dawView.curTime.toFixed(2),pos:document.getElementById('posMain').textContent})})()`));
   await click(playRect.x + playRect.width / 2, playRect.y + playRect.height / 2); await sleep(200);
   check('新版时间引擎有真实音频输出且时间推进', maxRms > 0.05 && pt.playing === true && pt.time > 0.4 && pt.cur > 0.4, JSON.stringify({maxRms:+maxRms.toFixed(3),pt}));
-  check('播放头/位置按秒显示', /^0:0[1-9]/.test(pt.pos), pt.pos);
+  const posM = /^(\d+):(\d{2}\.\d)$/.exec(pt.pos || '');
+  const posSec = posM ? +posM[1] * 60 + +posM[2] : -1;
+  check('播放头/位置按秒显示且与引擎时间一致', posSec >= 0 && Math.abs(posSec - pt.time) < 0.2, pt.pos + ' vs ' + pt.time);
   /* 轨道添加/删除 */
   const trAdd = await p.eval(`(async()=>{const S=await import('/js/core/state.js');const n0=S.proj.tracks.length;document.getElementById('dawAddMel').click();await new Promise(r=>setTimeout(r,250));return JSON.stringify({n0,n1:S.proj.tracks.length})})()`);
   check('+旋律轨可添加轨道', JSON.parse(trAdd).n1 === JSON.parse(trAdd).n0 + 1, trAdd);
