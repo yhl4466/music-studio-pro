@@ -1,12 +1,12 @@
 /* [ui/daw.js] 新版 DAW 装配：编排/钢琴卷帘/力度条、轨道管理、缩放/跟随、hooks.view。 */
 import { proj } from '../core/state.js';
 import { hooks, clamp, toast } from '../core/util.js';
-import { newNote, newDawTrack, ensureProjectDuration } from '../core/daw-state.js';
+import { newNote, newDawTrack, ensureProjectDuration, drumKitIndexForMidi } from '../core/daw-state.js';
 import { Play, rebuildEvents, seekToTime } from '../audio/engine.js';
 import { followOn, setFollowOn, updatePos } from './seek.js';
 import { beginEdit, commitEdit, markDirtyUI } from '../io/project.js';
 import { buildDawModel, pianoRange, midiName, snapTime, beatSec } from '../daw/model.js';
-import { drawDaw, leftWidth, RULER_H, LANE_H, LANE_GAP, ROW_H, VEL_H } from '../daw/render.js';
+import { drawDaw, leftWidth, RULER_H, LANE_H, LANE_GAP, VEL_H, pianoRowHeight } from '../daw/render.js';
 import { bindDawInteractions } from '../daw/interact.js';
 
 let inited = false, els = null, interact = null, model = null;
@@ -29,7 +29,7 @@ function contentHeight(){
   const info = model.tracks[model.selectedTrack];
   if (!info) return 300;
   const r = pianoRange(info.t);
-  return (r.hi - r.lo + 1) * ROW_H + 32 + VEL_H;
+  return (r.hi - r.lo + 1) * pianoRowHeight(r) + 32 + VEL_H;
 }
 function updateSpacer(){
   if (!els || !model) return;
@@ -92,13 +92,20 @@ function centerPianoOnNotes(){
   const info = model.tracks[model.selectedTrack]; if (!info) return;
   const r = pianoRange(info.t);
   const notes = info.t.notes || [];
-  let pitch = (r.lo + r.hi) / 2;
-  if (notes.length){ let sum = 0; for (const n of notes) sum += (+n.pitch || 60); pitch = sum / notes.length; }
+  const rowH = pianoRowHeight(r);
+  let rowIdx;
+  if (r.drum){
+    let idx = notes.length ? notes.reduce((a, n) => a + drumKitIndexForMidi(n.pitch), 0) / notes.length : (r.lo + r.hi) / 2;
+    rowIdx = Math.max(0, Math.min(r.hi - r.lo, idx - r.lo));
+  } else {
+    let pitch = (r.lo + r.hi) / 2;
+    if (notes.length){ let sum = 0; for (const n of notes) sum += (+n.pitch || 60); pitch = sum / notes.length; }
+    rowIdx = Math.max(0, Math.min(r.hi - r.lo, r.hi - pitch));
+  }
   const pv = Math.max(80, (els.stage.clientHeight || 600) - RULER_H - VEL_H);
   const rows = r.hi - r.lo + 1;
-  const rowIdx = Math.max(0, Math.min(rows - 1, r.hi - pitch));
-  const maxScroll = Math.max(0, rows * ROW_H - pv);
-  els.scroll.scrollTop = clamp(rowIdx * ROW_H + ROW_H / 2 - pv / 2, 0, maxScroll);
+  const maxScroll = Math.max(0, rows * rowH - pv);
+  els.scroll.scrollTop = clamp(rowIdx * rowH + rowH / 2 - pv / 2, 0, maxScroll);
   view.scrollY = els.scroll.scrollTop;
 }
 function refresh(full){

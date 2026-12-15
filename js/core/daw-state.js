@@ -13,14 +13,17 @@ export const DRUM_MIDI_NAMES = {36:'底鼓',38:'军鼓',39:'拍手',42:'闭镲',
 const cnum = (v, f, lo, hi) => { const n = Number(v); return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : f; };
 const nid = () => 'n' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
 
-export function drumKitForMidi(midi){
+export function drumKitIndexForMidi(midi){
   const m = Math.round(+midi);
   const i = DRUM_KIT_MIDI.indexOf(m);
-  if (i >= 0) return KIT[i].id;
+  if (i >= 0) return i;
   /* 容错：相近鼓音归到最近的标准鼓 */
   let best = 0, bd = Infinity;
   for (let k = 0; k < DRUM_KIT_MIDI.length; k++){ const d = Math.abs(DRUM_KIT_MIDI[k] - m); if (d < bd){ bd = d; best = k; } }
-  return KIT[best].id;
+  return best;
+}
+export function drumKitForMidi(midi){
+  return KIT[drumKitIndexForMidi(midi)].id;
 }
 export function drumLabelForMidi(midi){ return DRUM_MIDI_NAMES[Math.round(+midi)] || null; }
 

@@ -1,8 +1,9 @@
 /* [daw/interact.js] 新版 DAW 交互：编排选轨、钢琴卷帘编辑（色半音/秒）、力度拖拽、复制粘贴/撤销。 */
 import { proj } from '../core/state.js';
 import { beginEdit, commitEdit } from '../io/project.js';
-import { RULER_H, ROW_H, VEL_H, LANE_H, LANE_GAP, hitTestNote, hitTestVelocity, velocityFromY, timeToX, xToTime, pianoPitchAtY, arrangeNoteRect, leftWidth, trackButtonRects } from './render.js';
+import { RULER_H, ROW_H, VEL_H, LANE_H, LANE_GAP, hitTestNote, hitTestVelocity, velocityFromY, timeToX, xToTime, pianoPitchAtY, pianoRowHeight, pianoNoteRect, arrangeNoteRect, leftWidth, trackButtonRects } from './render.js';
 import { beatSec, clampPitch, clampTime, clampDur, snapTime, pianoRange, extendTo } from './model.js';
+import { DRUM_KIT_MIDI, drumKitIndexForMidi } from '../core/daw-state.js';
 
 export function bindDawInteractions(deps){
   const scrollEl = deps.scrollEl, canvas = deps.canvas, view = deps.view;
@@ -109,8 +110,10 @@ export function bindDawInteractions(deps){
   function applyMove(d, dx, dy){
     const model = getModel(); if (!model) return;
     const dtRaw = dx / Math.max(1e-6, view.pps);
-    const dp = -Math.round(dy / ROW_H);
     const first = d.items[0];
+    const firstTrack = first && model.tracks[first.ev.ti];
+    const isDrum = !!(firstTrack && firstTrack.t.kind === 'drum');
+    const rowDelta = Math.round(dy / (isDrum ? pianoRowHeight(pianoRange(firstTrack.t)) : ROW_H));
     let dt = dtRaw;
     if (view.snap && view.snap !== 'off'){
       const target = snapTime(first.start + dtRaw, view.snap);
@@ -121,7 +124,12 @@ export function bindDawInteractions(deps){
       let ns = Math.max(0, it.start + dt);
       if (view.snap && view.snap !== 'off') ns = snapTime(ns, view.snap);
       n.start = clampTime(ns);
-      n.pitch = clampPitch(it.pitch + dp);
+      if (isDrum){
+        const idx = Math.max(0, Math.min(DRUM_KIT_MIDI.length - 1, drumKitIndexForMidi(it.pitch) + rowDelta));
+        n.pitch = DRUM_KIT_MIDI[idx];
+      } else {
+        n.pitch = clampPitch(it.pitch - rowDelta);
+      }
     }
   }
   function onPointerMove(e){
@@ -176,7 +184,7 @@ export function bindDawInteractions(deps){
         for (const ev of model.events){
           if (selectedTi >= 0 && ev.ti !== selectedTi) continue;
           let r;
-          if (view.mode === 'piano'){ const info = model.tracks[ev.ti]; if (!info) continue; r = (function(){ const range = pianoRange(info.t); const x1n = timeToX(ev.start, view), x2n = x1n + Math.max(2, ev.dur * view.pps); const y = RULER_H + (range.hi - ev.pitch) * ROW_H - view.scrollY + 2; return { x1: x1n, x2: x2n, y, h: ROW_H - 4 }; })(); }
+          if (view.mode === 'piano'){ const info = model.tracks[ev.ti]; if (!info) continue; r = pianoNoteRect(ev, pianoRange(info.t), view); }
           else { const info = model.tracks[ev.ti]; if (!info) continue; r = arrangeNoteRect(ev, info, view); if (!r) continue; r.y = r.y; r.h = 7; }
           if (r.x1 <= x2 && r.x2 >= x1 && r.y <= y2 && r.y + r.h >= y1) sel.add(ev.note.id);
         }
@@ -207,7 +215,8 @@ export function bindDawInteractions(deps){
     if (hitTestNote(model, view, p.x, p.y, H)) return;
     const info = model.tracks[model.selectedTrack]; if (!info) return;
     const range = pianoRange(info.t);
-    const pitch = pianoPitchAtY(p.y, range, view);
+    const rawPitch = pianoPitchAtY(p.y, range, view);
+    const pitch = range.drum ? DRUM_KIT_MIDI[Math.max(0, Math.min(DRUM_KIT_MIDI.length - 1, rawPitch))] : rawPitch;
     let t = xToTime(p.x, view); if (view.snap && view.snap !== 'off') t = snapTime(t, view.snap);
     const dur = (view.snap && view.snap !== 'off') ? Math.max(0.05, +view.snap * beatSec()) : beatSec();
     beginEdit();
@@ -256,7 +265,13 @@ export function bindDawInteractions(deps){
     for (const it of evs){
       const n = it.note;
       let ns = Math.max(0, n.start + dt); if (view.snap && view.snap !== 'off') ns = snapTime(ns, view.snap);
-      n.start = clampTime(ns); n.pitch = clampPitch(n.pitch + dp);
+      n.start = clampTime(ns);
+      if (dp && it.track && it.track.kind === 'drum'){
+        const idx = Math.max(0, Math.min(DRUM_KIT_MIDI.length - 1, drumKitIndexForMidi(n.pitch) + (dp > 0 ? -1 : 1)));
+        n.pitch = DRUM_KIT_MIDI[idx];
+      } else {
+        n.pitch = clampPitch(n.pitch + dp);
+      }
     }
     let maxEnd = 0; for (const it of evs) maxEnd = Math.max(maxEnd, it.note.start + it.note.dur);
     extendTo(maxEnd); commitEdit(); refresh(); deps.updateInfo && deps.updateInfo();

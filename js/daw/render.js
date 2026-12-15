@@ -1,7 +1,7 @@
 /* [daw/render.js] 单 Canvas 绘图：编排泳道（所有轨）+ 半音钢琴卷帘（选中轨）+ 力度条。 */
 import { KIT_COLORS } from '../audio/drum.js';
-import { noteNameOf, ROLES } from '../core/theory.js';
-import { DRUM_KIT_MIDI } from '../core/daw-state.js';
+import { noteNameOf, ROLES, KIT } from '../core/theory.js';
+import { DRUM_KIT_MIDI, drumKitIndexForMidi } from '../core/daw-state.js';
 import { beatSec, barSec, pianoRange, trackPitchRange } from './model.js';
 
 export const LABW = 176;   // 编排：左侧轨道头宽度
@@ -10,14 +10,13 @@ export const RULER_H = 28;
 export const LANE_H = 64;
 export const LANE_GAP = 6;
 export const ROW_H = 18;
+export const DRUM_ROW_H = 32;   // 鼓组按 8 种打击乐器分行，行高更大便于看清/点击
 export const VEL_H = 86;
 const BLACK_PC = { 1: 1, 3: 1, 6: 1, 8: 1, 10: 1 };
 function drumColor(pitch){
-  const p = Math.round(+pitch || 36);
-  let best = 0, bd = 1e9;
-  for (let i = 0; i < DRUM_KIT_MIDI.length; i++){ const d = Math.abs(DRUM_KIT_MIDI[i] - p); if (d < bd){ bd = d; best = i; } }
-  return KIT_COLORS[best] || '#ff7ac8';
+  return KIT_COLORS[drumKitIndexForMidi(pitch)] || '#ff7ac8';
 }
+export function pianoRowHeight(range){ return range && range.drum ? DRUM_ROW_H : ROW_H; }
 
 export function rgba(color, a){
   const c = String(color || '').trim();
@@ -62,23 +61,32 @@ export function arrangementLaneAt(model, view, y){
   if (within > LANE_H) return null;
   return { ti: i, header: y < RULER_H ? false : false, laneTop: laneY(i, view), within };
 }
-export function pianoRowY(pitch, range, view){ return RULER_H + (range.hi - pitch) * ROW_H - view.scrollY; }
+export function pianoRowY(pitch, range, view){
+  const rowH = pianoRowHeight(range);
+  const row = range && range.drum ? (pitch - range.lo) : (range.hi - pitch);
+  return RULER_H + row * rowH - view.scrollY;
+}
 export function pianoPitchAtY(y, range, view){
-  const row = Math.floor((y - RULER_H + view.scrollY) / ROW_H);
+  const rowH = pianoRowHeight(range);
+  const row = Math.floor((y - RULER_H + view.scrollY) / rowH);
+  if (range && range.drum) return Math.max(range.lo, Math.min(range.hi, range.lo + row));
   return Math.max(0, Math.min(127, range.hi - row));
 }
 export function pianoViewHeight(canvasH){ return { pianoH: Math.max(60, canvasH - RULER_H - VEL_H), velTop: canvasH - VEL_H }; }
 
 export function pianoNoteRect(ev, range, view){
   const x1 = timeToX(ev.start, view), x2 = x1 + Math.max(2, ev.dur * view.pps);
-  const y = pianoRowY(ev.pitch, range, view);
-  return { x1, x2, y: y + 2, h: ROW_H - 4, w: x2 - x1 };
+  const value = range && range.drum ? drumKitIndexForMidi(ev.pitch) : ev.pitch;
+  const y = pianoRowY(value, range, view);
+  const h = pianoRowHeight(range) - 4;
+  return { x1, x2, y: y + 2, h, w: x2 - x1 };
 }
 export function arrangeNoteRect(ev, trackInfo, view){
   const ti = trackInfo.ti, lane = laneY(ti, view);
   const innerTop = lane + 18, innerH = Math.max(10, LANE_H - 24);
   const r = trackInfo.range;
-  const pct = (r.hi - ev.pitch) / Math.max(1, r.hi - r.lo);
+  const value = r && r.drum ? drumKitIndexForMidi(ev.pitch) : ev.pitch;
+  const pct = r && r.drum ? (value - r.lo) / Math.max(1, r.hi - r.lo) : (r.hi - value) / Math.max(1, r.hi - r.lo);
   const y = innerTop + Math.max(0, Math.min(1, pct)) * innerH;
   const x1 = timeToX(ev.start, view), x2 = x1 + Math.max(2, ev.dur * view.pps);
   return { x1, x2, y: y - 3, h: 7, w: x2 - x1 };
@@ -300,24 +308,41 @@ function drawPiano(ctx, W, H, model, view, C, playTime){
   const { pianoH, velTop } = pianoViewHeight(H);
   const P = view.pps;
   const t0 = Math.max(0, (view.scrollX - 40) / P), t1 = (view.scrollX + W + 40) / P;
-  /* 钢琴行 */
-  const firstRow = Math.max(0, Math.floor(view.scrollY / ROW_H));
-  const rowsVisible = Math.ceil((pianoH - RULER_H) / ROW_H) + 1;
+  /* 钢琴行：旋律轨按半音；鼓轨按 KIT 的 8 种打击乐器（不再显示 MIDI 音高/音名） */
+  const rowH = pianoRowHeight(range);
+  const isDrumRange = !!range.drum;
+  const firstRow = Math.max(0, Math.floor(view.scrollY / rowH));
+  const rowsVisible = Math.ceil((pianoH - RULER_H) / rowH) + 1;
   for (let r = firstRow; r <= Math.min(range.hi - range.lo, firstRow + rowsVisible); r++){
-    const pitch = range.hi - r; const y = RULER_H + r * ROW_H - view.scrollY;
+    const y = RULER_H + r * rowH - view.scrollY;
+    if (isDrumRange){
+      const kitIdx = Math.max(range.lo, Math.min(range.hi, range.lo + r));
+      const kit = KIT[kitIdx] || KIT[0];
+      const col = KIT_COLORS[kitIdx] || '#ff7ac8';
+      ctx.fillStyle = (r % 2 === 0) ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.035)';
+      ctx.fillRect(LW, y, Math.max(0, W - LW), rowH - 1);
+      /* 左侧 = 打击乐器种类标签（与旧版鼓组行语义一致） */
+      ctx.fillStyle = rgba(col, 0.14); ctx.fillRect(0, y, LW, rowH - 1);
+      ctx.fillStyle = col; ctx.fillRect(0, y, 4, rowH - 1);
+      ctx.strokeStyle = rgba(C.line, 0.9); ctx.beginPath(); ctx.moveTo(0, Math.round(y + rowH) - 0.5); ctx.lineTo(W, Math.round(y + rowH) - 0.5); ctx.stroke();
+      ctx.fillStyle = C.txt; ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif'; ctx.textBaseline = 'middle';
+      ctx.fillText((kit && kit.name) || '鼓', 14, y + rowH / 2);
+      continue;
+    }
+    const pitch = range.hi - r;
     const black = !!BLACK_PC[((pitch % 12) + 12) % 12];
     ctx.fillStyle = black ? 'rgba(255,255,255,0.025)' : 'rgba(255,255,255,0.055)';
-    ctx.fillRect(LW, y, Math.max(0, W - LW), ROW_H - 1);
+    ctx.fillRect(LW, y, Math.max(0, W - LW), rowH - 1);
     const isC = ((pitch % 12) + 12) % 12 === 0;
     /* 左侧钢琴键：白键亮、黑键暗；C 行更明显 */
     ctx.fillStyle = black ? rgba(C.txt, 0.045) : (isC ? rgba(C.txt, 0.16) : rgba(C.txt, 0.10));
-    ctx.fillRect(0, y, LW, ROW_H - 1);
-    if (black){ ctx.fillStyle = rgba(C.bg, 0.35); ctx.fillRect(LW - 22, y + 1, 22, ROW_H - 3); }
-    ctx.strokeStyle = rgba(C.line, 0.8); ctx.beginPath(); ctx.moveTo(0, Math.round(y + ROW_H) - 0.5); ctx.lineTo(W, Math.round(y + ROW_H) - 0.5); ctx.stroke();
-    if (isC){ ctx.strokeStyle = rgba(C.txt, 0.16); ctx.beginPath(); ctx.moveTo(0, Math.round(y + ROW_H) - 0.5); ctx.lineTo(LW, Math.round(y + ROW_H) - 0.5); ctx.stroke(); }
+    ctx.fillRect(0, y, LW, rowH - 1);
+    if (black){ ctx.fillStyle = rgba(C.bg, 0.35); ctx.fillRect(LW - 22, y + 1, 22, rowH - 3); }
+    ctx.strokeStyle = rgba(C.line, 0.8); ctx.beginPath(); ctx.moveTo(0, Math.round(y + rowH) - 0.5); ctx.lineTo(W, Math.round(y + rowH) - 0.5); ctx.stroke();
+    if (isC){ ctx.strokeStyle = rgba(C.txt, 0.16); ctx.beginPath(); ctx.moveTo(0, Math.round(y + rowH) - 0.5); ctx.lineTo(LW, Math.round(y + rowH) - 0.5); ctx.stroke(); }
     ctx.fillStyle = black ? C.dim : (isC ? C.txt : C.mut);
     ctx.font = (isC ? '600 ' : '') + '11px ui-monospace, monospace'; ctx.textBaseline = 'middle';
-    ctx.fillText(noteNameOf(pitch), 10, y + ROW_H / 2);
+    ctx.fillText(noteNameOf(pitch), 10, y + rowH / 2);
   }
   /* 内容区：网格与音符 */
   ctx.save(); ctx.beginPath(); ctx.rect(LW, RULER_H, Math.max(0, W - LW), Math.max(0, pianoH - RULER_H)); ctx.clip();
@@ -362,7 +387,7 @@ function drawPiano(ctx, W, H, model, view, C, playTime){
   ctx.restore();
   drawRuler(ctx, W, view, C);
   drawPlayhead(ctx, W, H - VEL_H, view, playTime, C, RULER_H, H - VEL_H);
-  return (range.hi - range.lo + 1) * ROW_H + 32 + VEL_H;
+  return (range.hi - range.lo + 1) * rowH + 32 + VEL_H;
 }
 
 export function drawDaw(canvas, model, view, opts){

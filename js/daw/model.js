@@ -36,6 +36,7 @@ export function trackPitchRange(track){
   return { lo, hi };
 }
 export function pianoRange(track){
+  if (track && track.kind === 'drum') return { lo: 0, hi: DRUM_KIT_MIDI.length - 1, drum: true };
   const r = trackPitchRange(track);
   let lo = Math.floor(r.lo / 12) * 12 - 12;
   if (lo < 0) lo = 0;
@@ -53,7 +54,7 @@ export function buildDawModel(){
   for (let ti = 0; ti < list.length; ti++){
     const t = list[ti];
     const notes = Array.isArray(t.notes) ? t.notes : [];
-    const range = trackPitchRange(t);
+    const range = (t && t.kind === 'drum') ? { lo: 0, hi: DRUM_KIT_MIDI.length - 1, drum: true } : trackPitchRange(t);
     tracks.push({ ti, t, notes, range });
     for (const n of notes){
       events.push({ key: n.id || n, ti, note: n, track: t, start: +n.start || 0, dur: +n.dur || 0, pitch: Math.round(n.pitch), vel: +n.vel || 0.8 });

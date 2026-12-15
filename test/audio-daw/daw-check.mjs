@@ -98,6 +98,17 @@ try {
   /* 轨道添加/删除 */
   const trAdd = await p.eval(`(async()=>{const S=await import('/js/core/state.js');const n0=S.proj.tracks.length;document.getElementById('dawAddMel').click();await new Promise(r=>setTimeout(r,250));return JSON.stringify({n0,n1:S.proj.tracks.length})})()`);
   check('+旋律轨可添加轨道', JSON.parse(trAdd).n1 === JSON.parse(trAdd).n0 + 1, trAdd);
+  /* 鼓组：钢琴卷帘按 KIT 的 8 种打击乐器分行，不再按 MIDI 音高半音行 */
+  await p.eval(`document.getElementById('dawAddDrum').click()`); await sleep(350);
+  const dv = JSON.parse(await p.eval(`(async()=>{const D=await import('/js/ui/daw.js'),R=await import('/js/daw/render.js'),MD=await import('/js/daw/model.js'),S=await import('/js/core/state.js');const t=S.proj.tracks[S.proj.tracks.length-1];const r=MD.pianoRange(t);const c=document.getElementById('dawCanvas').getBoundingClientRect();const rowH=R.pianoRowHeight(r);const x=c.left+R.leftWidth(D.dawView)+1*D.dawView.pps-D.dawView.scrollX;const y=c.top+R.pianoRowY(0,r,D.dawView)+rowH/2;return JSON.stringify({drum:!!r.drum,lo:r.lo,hi:r.hi,rowH,track:t.kind,notes:t.notes.length,x,y})})()`));
+  check('鼓组钢琴卷帘按 8 种打击乐器分行（底鼓/军鼓/…/吊镲，非音高）', dv.drum && dv.track === 'drum' && dv.lo === 0 && dv.hi === 7 && dv.rowH > 18 && dv.notes === 0, JSON.stringify(dv));
+  await dbl(dv.x, dv.y);
+  const dc = JSON.parse(await p.eval(`(async()=>{const D=await import('/js/ui/daw.js'),R=await import('/js/daw/render.js'),MD=await import('/js/daw/model.js'),S=await import('/js/core/state.js');const t=S.proj.tracks[S.proj.tracks.length-1];const n=t.notes[t.notes.length-1];const r=MD.pianoRange(t);const rr=R.pianoNoteRect(n,r,D.dawView);const c=document.getElementById('dawCanvas').getBoundingClientRect();return JSON.stringify({notes:t.notes.length,pitch:n.pitch,start:+n.start.toFixed(2),rect:{x:c.left+(rr.x1+rr.x2)/2,y:c.top+rr.y+rr.h/2}})})()`));
+  check('双击鼓组行创建对应鼓音色（顶行=底鼓 MIDI 36）', dc.notes === 1 && dc.pitch === 36, JSON.stringify(dc));
+  await drag(dc.rect.x, dc.rect.y, 0, dv.rowH);
+  const dd = JSON.parse(await p.eval(`(async()=>{const S=await import('/js/core/state.js');const t=S.proj.tracks[S.proj.tracks.length-1];return JSON.stringify({pitch:t.notes[0].pitch})})()`));
+  check('鼓组音符纵向拖动按打击乐器种类移动（底鼓→军鼓 MIDI 38）', dd.pitch === 38, JSON.stringify(dd));
+  await p.eval(`document.getElementById('undoBtn').click()`); await sleep(250);
   console.log('ERRS', JSON.stringify(errs.slice(0, 8)));
   check('运行期无未捕获异常', errs.length === 0, JSON.stringify(errs.slice(0, 3)));
   const fs = await import('node:fs'); fs.writeFileSync('C:/Users/xuyang/AppData/Local/Temp/daw_v2_final.png', await p.screenshot());

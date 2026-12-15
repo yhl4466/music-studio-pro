@@ -92,7 +92,7 @@ proj = {
   - AI 作曲/单轨重写/续写/风格迁移结束即转 notes；识别面板识别结果导入 notes；MIDI/WAV 导出、MIDI 导入、分享链接、自动保存、撤销均已按 notes 走通。
   - 可视化页接收 schema v2：`viz/data.js` 用 `normalizeDawProject`，`viz/audio.js` 按 notes 离线调度 + 进度，`viz/analyzer.js` 统计 notes。
 - **验收测试（2026-12-15）**：
-  - `test/audio-daw/daw-check.mjs`：19/19（默认 DAW、编排/钢琴卷帘渲染、轨道头 M/S、拖音/时值/力度、撤销、创建/删除、复制粘贴、识别导入、AI、真实音频 RMS、时间显示、加轨）
+  - `test/audio-daw/daw-check.mjs`：22/22（默认 DAW、编排/钢琴卷帘渲染、轨道头 M/S、拖音/时值/力度、撤销、创建/删除、复制粘贴、识别导入、AI、真实音频 RMS、时间显示、加轨、鼓组按 8 种打击乐器分行及编辑）
   - `test/audio-playback/playback-check.mjs`：20/20（首次/暂停恢复/停止/BPM/seek/快速重复/加轨/400 音符高密度/循环/自然收尾/连续 8 秒）
   - `test/audio-transcribe/e2e.mjs`：26/26（Basic Pitch 识别→面板编辑→notes 导入→MIDI/保存→播放→MP3/量化）
   - `test/audio-transcribe/regress-check.mjs`：9/9；`extra-check.mjs`：23/23；`formats-check.mjs`：6/6
@@ -112,6 +112,8 @@ proj = {
   导出仍以当前工程 BPM 写单速度（秒位置不漂移）。
 - **轨道头 / 键盘栏设计**：编排轨道头独立宽度（默认 176px，常显 M/S、角色与音符数），钢琴卷帘键盘栏独立宽度
   （默认 92px）；可在标尺左栏边缘拖动分隔把手调整并持久化（`mpDawHeaderW` / `mpDawKeyW`）。
+- **鼓组行语义**：鼓组轨的钢琴卷帘固定按 KIT 的 8 种打击乐器分行（底鼓/军鼓/拍手/闭镲/开镲/通鼓/边击/吊镲，行高 32px），
+  不再按 MIDI 音高半音行显示；双击某行创建对应鼓音色，纵向拖动/方向键按乐器种类移动；编排泳道也按打击乐器种类纵向分组。
 - **新增验证**：
   - `test/audio-daw/io-check.mjs`：15/15 —— JSON/MIDI/WAV 导出、JSON/MIDI 文件导入往返、自动保存、分享链接、
     变速 MIDI Tempo Map、`voiceLimit`、`nextMetroBeats`；
