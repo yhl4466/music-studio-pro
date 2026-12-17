@@ -26,6 +26,8 @@
 import { decodeAudioFile } from '../audio/transcribe/index.js';
 import { downsampleMono, monoFromBuffer, MODEL_SAMPLE_RATE } from './audio.js';
 
+import { createEventIR } from './eventir.js';
+
 export class SeparationError extends Error {
   constructor(code, message, detail){
     super(message || code);
@@ -343,15 +345,20 @@ export function stemsToEventIR(stemIRs, opts){
         instrument: s.instrument || meta.instrument || t.instrument || 'unknown',
         role: roles[s.id] || s.role || meta.role || 'lead',
         sourceRole: s.id || '',
+        source: {
+          stem: s.id || '',
+          backend: (ir.source && ir.source.backend) || '',
+          model: (ir.source && ir.source.model) || ''
+        },
         events: t.events
       });
     });
   });
-  return {
-    version: 1, duration, timeUnit: 'seconds',
+  return createEventIR({
+    duration,
     source: Object.assign({ backend: 'multi-stem', backendVersion: '2' }, o.source || {}),
     tracks,
     warnings: o.warnings || [],
     timeMap: o.timeMap
-  };
+  });
 }

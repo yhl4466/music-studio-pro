@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-17",
+  "autoDownload": false,
+  "modelDir": "models",
+  "manager": {
+    "maxLoaded": 1,
+    "maxMemoryMB": 4096
+  },
+  "services": {
+    "localAi": {
+      "baseUrl": "http://127.0.0.1:8792",
+      "protocol": "docs/ai/02-ai-engine-architecture.md",
+      "note": "可选本地服务；未启动时 DAW 正常使用，MT3/Text2midi 任务明确报服务不可用。"
+    }
+  },
+  "engines": [
+    {
+      "id": "mt3",
+      "kind": "recognition",
+      "adapter": "js/ai/adapters/mt3.js",
+      "modelId": "yourmt3plus",
+      "memoryMB": 2048,
+      "autoLoad": false,
+      "gpuRecommended": true,
+      "cpuSupported": true
+    },
+    {
+      "id": "text2midi",
+      "kind": "generation",
+      "adapter": "js/ai/adapters/text2midi.js",
+      "modelId": "text2midi",
+      "memoryMB": 3072,
+      "autoLoad": false,
+      "gpuRecommended": true,
+      "cpuSupported": true
+    },
+    {
+      "id": "basic-pitch",
+      "kind": "recognition",
+      "adapter": "js/ai/adapters/basicpitch.js",
+      "modelId": "builtin:basic-pitch",
+      "memoryMB": 256,
+      "autoLoad": true,
+      "bundled": true
+    }
+  ]
+}

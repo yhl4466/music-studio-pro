@@ -47,3 +47,13 @@ __pycache__/
 # 放在 docs/ 而非根目录，是为了不与产品文档混在一起；文件仍在磁盘上，只是不进版本库。
 docs/HANDOFF.md
 docs/B站投放方案.md
+
+# AI 模型权重目录（独立于源码，默认不入库；models/README.md 保留说明）
+models/*
+!models/README.md
+
+# 本地 AI 推理服务的独立环境/缓存/第三方源码（不进入主仓库）
+server/ai/.venv/
+server/ai/.torch/
+server/ai/jobs/
+server/ai/third_party/

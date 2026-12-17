@@ -11,7 +11,7 @@
    取消在阶段边界生效（分离轮询里也会 abort），不会让界面卡在一个再也回不来的 awaiting 上。
    ========================================================================= */
 import { STEM_META, STEM_IDS } from './separate.js';
-import { irStats } from './eventir.js';
+import { irStats, createEventIR } from './eventir.js';
 import { encodeWavAsync } from './audio.js';
 import { transcribeDrums } from './drums.js';
 
@@ -309,13 +309,18 @@ export function buildMergedIR(perStem, opts){
         instrument: s.instrument || meta.instrument || t.instrument || 'unknown',
         role,
         sourceRole: s.id,
+        source: {
+          stem: s.id,
+          backend: (s.ir && s.ir.source && s.ir.source.backend) || '',
+          model: (s.ir && s.ir.source && s.ir.source.model) || ''
+        },
         events: t.events
       });
     });
   });
   const sep = o.sepInfo || {};
-  return {
-    version: 1, duration, timeUnit: 'seconds',
+  return createEventIR({
+    duration,
     source: {
       backend: 'multi-stem+transcribe', backendVersion: '2',
       model: sep.model || '', modelVersion: sep.version || '',
@@ -326,7 +331,7 @@ export function buildMergedIR(perStem, opts){
     tracks,
     warnings: (o.warnings || []).slice(),
     timeMap: o.timeMap
-  };
+  });
 }
 
 function now(){ return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now() }

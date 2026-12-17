@@ -17,7 +17,9 @@
    ========================================================================= */
 import { quantizeEvents, gridSeconds } from './rhythm.js';
 
-export const EVENT_IR_VERSION = 1;
+export const EVENT_IR_VERSION = 2;
+export const EVENT_IR_MIN_VERSION = 1;
+export const EVENT_IR_VERSIONS = [1, 2];
 
 /* 单音事件：onset/offset 秒，pitch 为 MIDI 音高（0-127），velocity 1-127，confidence 0-1 */
 export function noteEvent(o){
@@ -31,6 +33,10 @@ export function noteEvent(o){
   const ev = { type: 'note', onset, offset, pitch, velocity, confidence };
   if (o.pitchBends && o.pitchBends.length) ev.pitchBends = o.pitchBends.slice();
   if (o.channel != null) ev.channel = o.channel;
+  if (o.id != null) ev.id = String(o.id);
+  if (o.instrument != null) ev.instrument = String(o.instrument);
+  if (o.source != null && typeof o.source === 'object') ev.source = o.source;
+  else if (typeof o.source === 'string' && o.source) ev.source = o.source;
   if (o.extra && typeof o.extra === 'object') ev.extra = o.extra;
   return ev;
 }
@@ -51,12 +57,25 @@ export function createEventIR(o){
       backend: 'unknown', backendVersion: '', model: '', modelVersion: '', createdAt: new Date().toISOString()
     }, o.source || {}),
     timeMap: o.timeMap ? Object.assign({ bpm: 120, meterN: 4, meterD: 4, beats: [], source: 'manual' }, o.timeMap) : undefined,
-    tracks: (o.tracks || []).map(t => ({
-      id: t.id || ('track-' + Math.random().toString(36).slice(2, 8)),
-      name: t.name || 'Track',
-      instrument: t.instrument || 'unknown',
-      events: (t.events || []).map(e => e.type === 'note' ? noteEvent(e) : Object.assign({ type: e.type || 'note' }, e))
-    })),
+    key: o.key && typeof o.key === 'object' ? Object.assign({}, o.key) : undefined,
+    sections: Array.isArray(o.sections) ? o.sections.map(x => Object.assign({}, x)) : undefined,
+    chords: Array.isArray(o.chords) ? o.chords.map(x => Object.assign({}, x)) : undefined,
+    provenance: o.provenance && typeof o.provenance === 'object' ? Object.assign({}, o.provenance) : undefined,
+    tracks: (o.tracks || []).map(t => {
+      const tr = {
+        id: t.id || ('track-' + Math.random().toString(36).slice(2, 8)),
+        name: t.name || 'Track',
+        instrument: t.instrument || 'unknown',
+        events: (t.events || []).map(e => e.type === 'note' ? noteEvent(e) : Object.assign({ type: e.type || 'note' }, e))
+      };
+      if (t.role != null) tr.role = String(t.role);
+      if (t.kind != null) tr.kind = t.kind === 'drum' ? 'drum' : 'mel';
+      if (t.sourceRole != null) tr.sourceRole = String(t.sourceRole);
+      if (t.channel != null) tr.channel = t.channel;
+      if (t.source != null) tr.source = typeof t.source === 'string' ? t.source : Object.assign({}, t.source);
+      if (t.extra && typeof t.extra === 'object') tr.extra = Object.assign({}, t.extra);
+      return tr;
+    }),
     warnings: (o.warnings || []).slice()
   };
   return normalizeIR(ir);
@@ -64,24 +83,56 @@ export function createEventIR(o){
 /* 校验/清洗：丢弃非法音符、按时间排序、裁剪到 [0,duration] */
 export function normalizeIR(ir){
   if (!ir || typeof ir !== 'object') throw new Error('Event IR 为空或格式不对');
-  if (ir.version !== EVENT_IR_VERSION) throw new Error('不支持的 Event IR 版本：' + ir.version);
+  if (EVENT_IR_VERSIONS.indexOf(ir.version) < 0) throw new Error('不支持的 Event IR 版本：' + ir.version);
+  /* v1 自动升级到 v2：只补齐可选扩展位，不改时间/音高/力度语义。
+     旧工程导入路径不直接保存 Event IR；旧 IR JSON 通过 parseIR/normalizeIR 兼容读取。 */
+  ir.version = EVENT_IR_VERSION;
   if (!Array.isArray(ir.tracks)) ir.tracks = [];
   ir.duration = Math.max(0, +ir.duration || 0);
   ir.timeUnit = 'seconds';
   ir.warnings = Array.isArray(ir.warnings) ? ir.warnings : [];
+  ir.source = (ir.source && typeof ir.source === 'object') ? ir.source : { backend: 'unknown' };
   if (ir.timeMap && typeof ir.timeMap === 'object') {
     ir.timeMap.bpm = ir.timeMap.bpm > 0 ? ir.timeMap.bpm : 120;
     ir.timeMap.meterN = ir.timeMap.meterN >= 1 ? ir.timeMap.meterN : 4;
     ir.timeMap.meterD = ir.timeMap.meterD >= 1 ? ir.timeMap.meterD : 4;
     ir.timeMap.beats = Array.isArray(ir.timeMap.beats) ? ir.timeMap.beats : [];
     ir.timeMap.bpm = Math.round(ir.timeMap.bpm * 10) / 10;
+    if (Array.isArray(ir.timeMap.tempoMap)) {
+      ir.timeMap.tempoMap = ir.timeMap.tempoMap.filter(x => x && isFinite(x.time) && +x.bpm > 0).map(x => ({ time: Math.max(0, +x.time), bpm: Math.round(+x.bpm * 10) / 10 }));
+    } else delete ir.timeMap.tempoMap;
   } else ir.timeMap = undefined;
+  if (ir.key && typeof ir.key === 'object') {
+    if (!ir.key.tonic && ir.key.root) ir.key.tonic = ir.key.root;
+    if (!ir.key.tonic) delete ir.key.tonic;
+    if (!ir.key.mode) delete ir.key.mode;
+    if (ir.key.tonic) ir.key.tonic = String(ir.key.tonic);
+    if (ir.key.mode) ir.key.mode = String(ir.key.mode);
+  } else ir.key = undefined;
+  if (Array.isArray(ir.sections)) {
+    ir.sections = ir.sections.filter(x => x && isFinite(x.start) && isFinite(x.end) && x.end > x.start)
+      .map(x => Object.assign({}, x, { start: Math.max(0, +x.start), end: Math.max(0, +x.end) }));
+  } else ir.sections = undefined;
+  if (Array.isArray(ir.chords)) {
+    ir.chords = ir.chords.filter(x => x && isFinite(x.start) && isFinite(x.end) && x.end > x.start)
+      .map(x => Object.assign({}, x, { start: Math.max(0, +x.start), end: Math.max(0, +x.end) }));
+  } else ir.chords = undefined;
+  if (ir.provenance && typeof ir.provenance !== 'object') ir.provenance = undefined;
   ir.tracks.forEach(t => {
     if (!Array.isArray(t.events)) t.events = [];
     t.events = t.events
       .filter(e => e && e.type === 'note' && isFinite(e.pitch) && isFinite(e.onset) && isFinite(e.offset) && e.offset > e.onset)
       .map(e => noteEvent(e))
       .sort((a, b) => a.onset - b.onset || a.pitch - b.pitch);
+    if (t.kind !== 'drum' && t.kind !== 'mel') {
+      if (t.instrument === 'drums' || t.role === 'drum') t.kind = 'drum';
+    }
+    if (t.kind == null) delete t.kind;
+    if (t.instrument == null) t.instrument = 'unknown';
+    if (t.role == null) delete t.role;
+    if (t.sourceRole == null) delete t.sourceRole;
+    if (t.channel != null && (!isFinite(t.channel) || t.channel < 0 || t.channel > 15)) delete t.channel;
+    if (t.extra != null && typeof t.extra !== 'object') delete t.extra;
   });
   if (!ir.duration) {
     let end = 0;
@@ -89,6 +140,66 @@ export function normalizeIR(ir){
     ir.duration = end;
   }
   return ir;
+}
+
+/* 非破坏性校验（供数据集/模型适配器/测试使用）。只报告问题，不修改 IR；
+   识别/导入前仍可用 normalizeIR 做清洗。required/optional 规则见 docs/ai/01-music-representation.md。 */
+export function validateIR(ir){
+  const errors = [], warnings = [];
+  if (!ir || typeof ir !== 'object') return { ok: false, errors: ['Event IR 必须是对象'], warnings };
+  if (EVENT_IR_VERSIONS.indexOf(ir.version) < 0) errors.push('version 必须是 1 或 2');
+  if (ir.timeUnit !== 'seconds') errors.push("timeUnit 必须是 'seconds'");
+  if (!isFinite(ir.duration) || ir.duration < 0) errors.push('duration 必须是非负有限数');
+  if (!ir.source || typeof ir.source !== 'object') errors.push('source 必须是对象');
+  if (!Array.isArray(ir.tracks)) errors.push('tracks 必须是数组');
+  const ids = new Set();
+  (Array.isArray(ir.tracks) ? ir.tracks : []).forEach((t, ti) => {
+    const p = 'tracks[' + ti + ']';
+    if (!t || typeof t !== 'object'){ errors.push(p + ' 必须是对象'); return; }
+    if (!t.id || typeof t.id !== 'string') errors.push(p + '.id 必须是非空字符串');
+    else if (ids.has(t.id)) errors.push(p + '.id 重复：' + t.id);
+    else ids.add(t.id);
+    if (typeof t.name !== 'string') errors.push(p + '.name 必须是字符串');
+    if (typeof t.instrument !== 'string' || !t.instrument) errors.push(p + '.instrument 必须是非空字符串');
+    if (t.kind != null && t.kind !== 'mel' && t.kind !== 'drum') errors.push(p + '.kind 只能是 mel/drum');
+    if (t.channel != null && (!isFinite(t.channel) || t.channel % 1 !== 0 || t.channel < 0 || t.channel > 15)) errors.push(p + '.channel 必须是 0..15 整数');
+    if (!Array.isArray(t.events)){ errors.push(p + '.events 必须是数组'); return; }
+    let prev = -Infinity;
+    t.events.forEach((e, ei) => {
+      const q = p + '.events[' + ei + ']';
+      if (!e || typeof e !== 'object'){ errors.push(q + ' 必须是对象'); return; }
+      if (e.type !== 'note'){ errors.push(q + '.type 必须是 note'); return; }
+      if (!isFinite(e.onset) || e.onset < 0) errors.push(q + '.onset 必须是非负有限数');
+      else if (e.onset < prev) warnings.push(q + ' 未按 onset 排序');
+      if (!isFinite(e.offset) || e.offset <= e.onset) errors.push(q + '.offset 必须大于 onset');
+      if (!isFinite(e.pitch) || e.pitch % 1 !== 0 || e.pitch < 0 || e.pitch > 127) errors.push(q + '.pitch 必须是 0..127 整数');
+      if (!isFinite(e.velocity) || e.velocity % 1 !== 0 || e.velocity < 1 || e.velocity > 127) errors.push(q + '.velocity 必须是 1..127 整数');
+      if (!isFinite(e.confidence) || e.confidence < 0 || e.confidence > 1) errors.push(q + '.confidence 必须是 0..1');
+      if (e.channel != null && (!isFinite(e.channel) || e.channel % 1 !== 0 || e.channel < 0 || e.channel > 15)) errors.push(q + '.channel 必须是 0..15 整数');
+      if (e.pitchBends != null && !(Array.isArray(e.pitchBends) && e.pitchBends.every(isFinite))) errors.push(q + '.pitchBends 必须是数字数组');
+      if (e.extra != null && typeof e.extra !== 'object') errors.push(q + '.extra 必须是对象');
+      if (isFinite(e.onset)) prev = e.onset;
+    });
+  });
+  if (ir.timeMap != null){
+    if (typeof ir.timeMap !== 'object') errors.push('timeMap 必须是对象');
+    else {
+      if (!(ir.timeMap.bpm > 0)) errors.push('timeMap.bpm 必须大于 0');
+      if (!(ir.timeMap.meterN >= 1)) errors.push('timeMap.meterN 必须 >= 1');
+      if (!(ir.timeMap.meterD >= 1)) errors.push('timeMap.meterD 必须 >= 1');
+      if (ir.timeMap.beats != null && !Array.isArray(ir.timeMap.beats)) errors.push('timeMap.beats 必须是数组');
+      if (ir.timeMap.tempoMap != null && !Array.isArray(ir.timeMap.tempoMap)) errors.push('timeMap.tempoMap 必须是数组');
+    }
+  }
+  if (ir.key != null && (typeof ir.key !== 'object' || (!ir.key.tonic && !ir.key.root))) errors.push('key 必须包含 tonic（或 root）');
+  for (const k of ['sections', 'chords']) if (ir[k] != null && !Array.isArray(ir[k])) errors.push(k + ' 必须是数组');
+  (ir.sections || []).forEach((s, i) => {
+    if (!s || !isFinite(s.start) || !isFinite(s.end) || s.end <= s.start || s.start < 0) errors.push('sections[' + i + '] 需要 0 <= start < end');
+  });
+  (ir.chords || []).forEach((c, i) => {
+    if (!c || !isFinite(c.start) || !isFinite(c.end) || c.end <= c.start || c.start < 0) errors.push('chords[' + i + '] 需要 0 <= start < end');
+  });
+  return { ok: errors.length === 0, errors, warnings };
 }
 /* 可逆过滤：返回**新** IR，原始 IR 不受影响 */
 export function filterIR(ir, f){

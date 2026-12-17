@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-17",
+  "notes": "模型权重不进入 Git；models/ 目录被 .gitignore 忽略。sha256 为 Hugging Face LFS/API 记录或下载后计算值；仅 fixed revision 用于下载。",
+  "modelDir": "models",
+  "models": [
+    {
+      "id": "yourmt3plus",
+      "engineId": "mt3",
+      "kind": "recognition",
+      "label": "YourMT3+ (MT3)",
+      "source": {
+        "provider": "huggingface",
+        "repo": "mimbres/YourMT3",
+        "revision": "e45ebd70398682d54b7bb1901a5216e18f3b1824",
+        "url": "https://huggingface.co/mimbres/YourMT3",
+        "modelCardLicense": "apache-2.0"
+      },
+      "upstream": {
+        "codeRepo": "https://github.com/mimbres/YourMT3",
+        "codeRevision": "8a4fbcabdf660f9f06bcb6f12bbf00d9b3139b98",
+        "codeLicense": "GPL-3.0",
+        "weightsLicense": "Apache-2.0",
+        "note": "官方代码仓库为 GPL-3.0；本 MIT 仓库不复制其源码，只通过独立本地服务调用。分发前请重新核对上游许可与模型卡。"
+      },
+      "installDir": "models/yourmt3plus",
+      "files": [
+        {
+          "role": "checkpoint",
+          "path": "logs/2024/notask_all_cross_v6_xk2_amp0811_gm_ext_plus_nops_b72/checkpoints/model.ckpt",
+          "local": "checkpoint/model.ckpt",
+          "sizeBytes": 542707465,
+          "sha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6",
+          "required": true
+        }
+      ],
+      "variants": [
+        {
+          "name": "YMT3+ (default)",
+          "path": "logs/2024/notask_all_cross_v6_xk2_amp0811_gm_ext_plus_nops_b72/checkpoints/model.ckpt",
+          "sizeBytes": 542707465,
+          "sha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6"
+        },
+        {
+          "name": "YPTF.MoE+Multi (noPS)",
+          "path": "logs/2024/mc13_256_g4_all_v7_mt3f_sqr_rms_moe_wf4_n8k2_silu_rope_rp_b36_nops/checkpoints/last.ckpt",
+          "sizeBytes": 561544628,
+          "sha256": "ae38e415c79efd5592dcb9b658cdb99ddb11d4c4e1eaa364cab04a052473fc25"
+        },
+        {
+          "name": "YPTF.MoE+Multi (PS)",
+          "path": "logs/2024/mc13_256_g4_all_v7_mt3f_sqr_rms_moe_wf4_n8k2_silu_rope_rp_b80_ps2/checkpoints/model.ckpt",
+          "sizeBytes": 758957292,
+          "sha256": "7427055b51c3c8c86f6a35493cf0741d8db29186052055b59193590a82e6ec01"
+        },
+        {
+          "name": "YPTF+Single (noPS)",
+          "path": "logs/2024/ptf_all_cross_rebal5_mirst_xk2_edr005_attend_c_full_plus_b100/checkpoints/model.ckpt",
+          "sizeBytes": 361050039,
+          "sha256": "507ff129bf68f65b3b3439368706fc413523fc729d994e4da2c3f50860b05dde"
+        },
+        {
+          "name": "YPTF+Multi (PS)",
+          "path": "logs/2024/mc13_256_all_cross_v6_xk5_amp0811_edr005_attend_c_full_plus_2psn_nl26_sb_b26r_800k/checkpoints/model.ckpt",
+          "sizeBytes": 541553263,
+          "sha256": "f7ed46a7c61244bd35485143a791b3cf46515ef96239793845ae8e4084865130"
+        }
+      ],
+      "runtime": {
+        "service": "http://127.0.0.1:8792",
+        "modelId": "yourmt3plus",
+        "inputSampleRate": 16000,
+        "inputFrames": 32767,
+        "hopLength": 128,
+        "gpuRecommended": true,
+        "cpuSupported": true,
+        "realtime": false,
+        "locallyTested": false,
+        "note": "官方 Space 默认在 CUDA 中加载 CUDA/CPU 代码均存在；CPU 推理吞吐未在本机实测，不应承诺实时。"
+      }
+    },
+    {
+      "id": "text2midi",
+      "engineId": "text2midi",
+      "kind": "generation",
+      "label": "Text2midi",
+      "source": {
+        "provider": "huggingface",
+        "repo": "amaai-lab/text2midi",
+        "revision": "9bc91479c4a9b08a9a28a7dcfb3f1a56ee2ded36",
+        "url": "https://huggingface.co/amaai-lab/text2midi",
+        "modelCardLicense": "apache-2.0"
+      },
+      "upstream": {
+        "codeRepo": "https://github.com/amaai-lab/text2midi",
+        "codeRevision": "f3245ee402b29ba00b86c6eb9813032f3f05954f",
+        "codeLicense": "MIT",
+        "weightsLicense": "Apache-2.0 (HF model card); GitHub repo LICENSE 为 MIT",
+        "note": "代码与模型卡许可需分别遵守；模型卡标注 Apache-2.0，GitHub LICENSE 为 MIT。"
+      },
+      "installDir": "models/text2midi",
+      "files": [
+        {
+          "role": "decoder_weights",
+          "path": "pytorch_model.bin",
+          "local": "pytorch_model.bin",
+          "sizeBytes": 901867614,
+          "sha256": "d94e8d7dda9207ed734268933629d4a4b7a1a6ce84c77299f610d3470448bfc1",
+          "required": true
+        },
+        {
+          "role": "remi_vocab",
+          "path": "vocab_remi.pkl",
+          "local": "vocab_remi.pkl",
+          "sizeBytes": 27256,
+          "sha256": "877d4511d6b9d5eea1c706199fe13a0de3d984c8f5d09c75d727ffe7f6f54ee6",
+          "required": true
+        },
+        {
+          "role": "encoder_weights",
+          "repo": "google/flan-t5-base",
+          "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+          "path": "model.safetensors",
+          "local": "encoder/model.safetensors",
+          "sizeBytes": 990345061,
+          "sha256": "1dfb70afdcedceb9f9fae2f9b68e004ad934361fb35b9b2bd50b45ea90790fc8",
+          "required": true
+        },
+        {
+          "role": "encoder_config",
+          "repo": "google/flan-t5-base",
+          "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+          "path": "config.json",
+          "local": "encoder/config.json",
+          "sizeBytes": 1404,
+          "sha256": "7c1853dbfa0e4aac093eb109a358b6ab25fe86b7c15185a91322f0ed26f0f940",
+          "required": true
+        },
+        {
+          "role": "encoder_tokenizer",
+          "repo": "google/flan-t5-base",
+          "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+          "path": "tokenizer.json",
+          "local": "encoder/tokenizer.json",
+          "sizeBytes": 2424064,
+          "sha256": "fe2ebbbbde2985be723e0ce18217853e4020c5e9d35bd07be2c27ab9d3ead57a",
+          "required": true
+        },
+        {
+          "role": "encoder_spiece",
+          "repo": "google/flan-t5-base",
+          "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+          "path": "spiece.model",
+          "local": "encoder/spiece.model",
+          "sizeBytes": 791656,
+          "sha256": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86",
+          "required": true
+        },
+        {
+          "role": "encoder_tokenizer_config",
+          "repo": "google/flan-t5-base",
+          "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+          "path": "tokenizer_config.json",
+          "local": "encoder/tokenizer_config.json",
+          "sizeBytes": 2537,
+          "sha256": "4c55124402e4ce48c7125d04b9af152a125eda9e7c80829f8f99f2ec69f3f68d",
+          "required": true
+        },
+        {
+          "role": "encoder_special_tokens",
+          "repo": "google/flan-t5-base",
+          "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+          "path": "special_tokens_map.json",
+          "local": "encoder/special_tokens_map.json",
+          "sizeBytes": 2201,
+          "sha256": "5c87151ef0f72a99d1f766a4c418bd2a1f90aaa30a8e22fe5eca9641daebb64f",
+          "required": true
+        }
+      ],
+      "runtime": {
+        "service": "http://127.0.0.1:8792",
+        "modelId": "text2midi",
+        "inputSampleRate": null,
+        "maxTokens": 2048,
+        "gpuRecommended": true,
+        "cpuSupported": true,
+        "realtime": false,
+        "locallyTested": false,
+        "parameterNote": "论文报告 transformer decoder 272M 参数（159M 可训练）；实现另加载冻结 FLAN-T5-base 编码器（safetensors 约 990MB/≈248M 参数，按 fp32 文件估算）。总部署参数约 470–520M，接近 500M 上限；接入前应实测参数量与显存/内存。"
+      }
+    }
+  ],
+  "builtinFallbacks": [
+    {
+      "id": "basic-pitch",
+      "path": "vendor/basicpitch",
+      "note": "现有 Basic Pitch 模型随站点分发（约 0.9MB 权重 + 运行时）；继续作为备用方案，不在 models/ 中重复存放。"
+    }
+  ]
+}

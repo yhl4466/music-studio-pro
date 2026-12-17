@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-17",
+  "verifiedAt": "2026-12-17",
+  "note": "仅在允许的训练/评测用途下使用；许可以官方页面/API 为追溯依据，商用前逐条复核。",
+  "datasets": [
+    {
+      "id": "slakh2100",
+      "modalities": [
+        "audio",
+        "midi"
+      ],
+      "tasks": [
+        "source-separation",
+        "multi-instrument-transcription"
+      ],
+      "license": "CC-BY-4.0",
+      "commercialUse": "allowed-with-attribution",
+      "verifiedAt": "2026-12-17",
+      "url": "https://zenodo.org/records/4599666",
+      "homepage": "https://www.slakh.com/",
+      "size": "105 GB download (FLAC); almost 500 GB when unzipped and converted to WAV (official record)",
+      "content": "2100 automatically mixed tracks with aligned multi-track MIDI; MIDI synthesized from Lakh MIDI Dataset v0.1 (34 instrument categories).",
+      "notes": "合并混音、分轨音频与 MIDI 对齐；适合音频→多轨 MIDI 识别训练/评测。引用与署名见官方记录。"
+    },
+    {
+      "id": "maestro-v3.0.0",
+      "modalities": [
+        "audio",
+        "midi"
+      ],
+      "tasks": [
+        "piano-transcription",
+        "music-generation"
+      ],
+      "license": "CC-BY-NC-SA-4.0",
+      "commercialUse": "not-allowed-without-permission",
+      "verifiedAt": "2026-12-17",
+      "url": "https://magenta.withgoogle.com/datasets/maestro",
+      "homepage": "https://magenta.withgoogle.com/datasets/maestro",
+      "size": "maestro-v3.0.0.zip 101 GB (120 GB uncompressed); ~200 hours; MIDI-only zip 56 MB",
+      "content": "Piano performances with aligned MIDI/audio (~3ms alignment), 10 years of International Piano-e-Competition.",
+      "notes": "CC BY-NC-SA 4.0：禁止未经许可的商业使用，且衍生作品需相同方式共享；只能作为非商业研究/评测候选，不应直接用于商业训练。"
+    },
+    {
+      "id": "midicaps",
+      "modalities": [
+        "text",
+        "midi"
+      ],
+      "tasks": [
+        "text-to-midi"
+      ],
+      "license": "CC-BY-SA-4.0",
+      "commercialUse": "allowed-with-attribution-and-sharealike",
+      "verifiedAt": "2026-12-17",
+      "url": "https://huggingface.co/datasets/amaai-lab/MidiCaps",
+      "homepage": "https://amaai-lab.github.io/MidiCaps/",
+      "size": "168,385 MIDI + caption pairs; HF usedStorage 4,771,752,521 bytes (~4.77 GB) at verification time",
+      "content": "Lakh MIDI derived MIDI files with Claude 3-generated captions, features (genre/mood/key/tempo/chords/instruments), optional official 90/10 split.",
+      "notes": "原始 MIDI 来自 Lakh MIDI（creative commons licensed）。BY-SA 要求署名并在改编/再分发时相同方式共享；商用前逐条核对原始 Lakh 曲目许可及是否包含第三方版权素材。"
+    },
+    {
+      "id": "vocadito",
+      "modalities": [
+        "audio",
+        "midi"
+      ],
+      "tasks": [
+        "vocal-transcription",
+        "evaluation-asset"
+      ],
+      "license": "CC-BY-4.0 (as stated in test/audio-transcribe/real-music.mjs for bundled assets)",
+      "commercialUse": "verify-before-use",
+      "verifiedAt": "2026-12-17",
+      "url": "https://github.com/spotify/basic-pitch",
+      "homepage": "https://github.com/spotify/basic-pitch",
+      "size": "Existing small test audio assets in this repo/test assets",
+      "content": "Short vocal clips with reference notes used by existing Basic Pitch tests.",
+      "notes": "现有仓库测试素材的来源与许可来自测试文件注释；不在本阶段自动下载或扩展。"
+    }
+  ]
+}
