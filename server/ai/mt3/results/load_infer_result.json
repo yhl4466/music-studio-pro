@@ -1,0 +1,83 @@
+{
+  "script": "server/ai/mt3/load_model_test.py",
+  "started_at": "2026-12-17T07:51:10-0800",
+  "python": "3.12.14 (main, Sep  1 2026, 14:17:39) [MSC v.1944 64 bit (AMD64)]",
+  "executable": "C:\\lzj\\DSwork\\music-studio-pro\\.\\server\\ai\\mt3\\.venv\\Scripts\\python.exe",
+  "source_dir": "C:\\Users\\xuyang\\AppData\\Local\\Temp\\msp_phase2\\yourmt3_space",
+  "checkpoint": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\checkpoint\\model.ckpt",
+  "runtime_dir": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime",
+  "audio": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\short_test.wav",
+  "phases": {
+    "import": {
+      "ms": 23784.3
+    },
+    "load": {
+      "total_ms": 6595.6,
+      "torch_load_checkpoint_ms": 1588.0,
+      "model_init_approx_ms": 5007.6,
+      "torch_load_calls": 1
+    },
+    "infer": {
+      "total_ms": 4085.1
+    }
+  },
+  "success": true,
+  "memory_before_import": {
+    "system_total_mb": 8072.4,
+    "system_available_mb": 1479.9,
+    "process_rss_mb": 18.2
+  },
+  "checkpoint_size_bytes": 542707465,
+  "checkpoint_sha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6",
+  "checkpoint_verified": true,
+  "runtime_checkpoint": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\amt\\logs\\2024\\notask_all_cross_v6_xk2_amp0811_gm_ext_plus_nops_b72\\checkpoints\\model.ckpt",
+  "versions": {
+    "torch": "2.5.1+cpu",
+    "torchaudio": "2.5.1+cpu",
+    "torch_cuda_available": false,
+    "torch_cuda_version": null
+  },
+  "after_import": {
+    "system_available_mb": 1148.3,
+    "process_rss_mb": 377.3
+  },
+  "after_load": {
+    "system_available_mb": 450.3,
+    "process_rss_mb": 1085.6,
+    "process_peak_working_set_mb": 1085.6,
+    "low_memory_watchdog_tripped": false
+  },
+  "model_loaded": true,
+  "audio_info": {
+    "path": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\short_test.wav",
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 132300
+  },
+  "resample_calls": [
+    {
+      "orig_freq": 44100,
+      "new_freq": 16000,
+      "input_shape": [
+        1,
+        132300
+      ]
+    }
+  ],
+  "midi_path": "./model_output/msp_short_test.mid",
+  "midi": {
+    "exists": true,
+    "size_bytes": 122,
+    "type": 1,
+    "tracks": 2,
+    "note_on": 7,
+    "length_sec": 3.01
+  },
+  "after_infer": {
+    "system_available_mb": 577.5,
+    "process_rss_mb": 813.2,
+    "process_peak_working_set_mb": 1087.0
+  },
+  "inference_success": true,
+  "total_ms": 37254.3
+}

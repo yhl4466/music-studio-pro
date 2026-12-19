@@ -1,0 +1,59 @@
+{
+  "script": "server/ai/mt3/load_model_test.py",
+  "started_at": "2026-12-17T07:48:58-0800",
+  "python": "3.12.14 (main, Sep  1 2026, 14:17:39) [MSC v.1944 64 bit (AMD64)]",
+  "executable": "C:\\lzj\\DSwork\\music-studio-pro\\.\\server\\ai\\mt3\\.venv\\Scripts\\python.exe",
+  "source_dir": "C:\\Users\\xuyang\\AppData\\Local\\Temp\\msp_phase2\\yourmt3_space",
+  "checkpoint": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\checkpoint\\model.ckpt",
+  "runtime_dir": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime",
+  "audio": "C:\\lzj\\DSwork\\music-studio-pro\\test\\audio-transcribe\\assets\\vocadito_10.wav",
+  "phases": {
+    "import": {
+      "ms": 24943.5
+    },
+    "load": {
+      "total_ms": 12110.1,
+      "torch_load_checkpoint_ms": 6550.0,
+      "model_init_approx_ms": 5560.1,
+      "torch_load_calls": 1
+    }
+  },
+  "success": false,
+  "memory_before_import": {
+    "system_total_mb": 8072.4,
+    "system_available_mb": 913.6,
+    "process_rss_mb": 18.3
+  },
+  "checkpoint_size_bytes": 542707465,
+  "checkpoint_sha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6",
+  "checkpoint_verified": true,
+  "runtime_checkpoint": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\amt\\logs\\2024\\notask_all_cross_v6_xk2_amp0811_gm_ext_plus_nops_b72\\checkpoints\\model.ckpt",
+  "versions": {
+    "torch": "2.5.1+cpu",
+    "torchaudio": "2.5.1+cpu",
+    "torch_cuda_available": false,
+    "torch_cuda_version": null
+  },
+  "after_import": {
+    "system_available_mb": 664.6,
+    "process_rss_mb": 376.8
+  },
+  "after_load": {
+    "system_available_mb": 393.5,
+    "process_rss_mb": 892.7,
+    "process_peak_working_set_mb": 892.7,
+    "low_memory_watchdog_tripped": false
+  },
+  "model_loaded": true,
+  "audio_info": {
+    "path": "C:\\lzj\\DSwork\\music-studio-pro\\test\\audio-transcribe\\assets\\vocadito_10.wav",
+    "info_error": "Couldn't find appropriate backend to handle uri C:\\lzj\\DSwork\\music-studio-pro\\test\\audio-transcribe\\assets\\vocadito_10.wav and format None."
+  },
+  "error_type": "RuntimeError",
+  "error": "Couldn't find appropriate backend to handle uri C:\\lzj\\DSwork\\music-studio-pro\\test\\audio-transcribe\\assets\\vocadito_10.wav and format None.",
+  "traceback": "Traceback (most recent call last):\n  File \"C:\\lzj\\DSwork\\music-studio-pro\\server\\ai\\mt3\\load_model_test.py\", line 265, in main\n    midifile = transcribe(model, audio_info)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\xuyang\\AppData\\Local\\Temp\\msp_phase2\\yourmt3_space\\model_helper.py\", line 131, in transcribe\n    audio, sr = torchaudio.load(uri=audio_info['filepath'])\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\lzj\\DSwork\\music-studio-pro\\server\\ai\\mt3\\.venv\\Lib\\site-packages\\torchaudio\\_backend\\utils.py\", line 204, in load\n    backend = dispatcher(uri, format, backend)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\lzj\\DSwork\\music-studio-pro\\server\\ai\\mt3\\.venv\\Lib\\site-packages\\torchaudio\\_backend\\utils.py\", line 116, in dispatcher\n    raise RuntimeError(f\"Couldn't find appropriate backend to handle uri {uri} and format {format}.\")\nRuntimeError: Couldn't find appropriate backend to handle uri C:\\lzj\\DSwork\\music-studio-pro\\test\\audio-transcribe\\assets\\vocadito_10.wav and format None.\n",
+  "at_failure": {
+    "process_rss_mb": 895.5,
+    "process_peak_working_set_mb": 895.5
+  }
+}

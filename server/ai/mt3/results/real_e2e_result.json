@@ -1,0 +1,1473 @@
+{
+  "script": "server/ai/mt3/tests/e2e_real.py",
+  "started_at": "2026-12-18T10:58:39+0100",
+  "source_dir": "C:\\Users\\xuyang\\AppData\\Local\\MusicStudioPro\\yourmt3_space",
+  "checkpoint": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\checkpoint\\model.ckpt",
+  "audio": {
+    "path": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\e2e_short_3s.wav",
+    "sample_rate": 44100,
+    "channels": 1,
+    "duration_sec": 3.0
+  },
+  "memory_start": {
+    "system_total_mb": 8072.4,
+    "system_available_mb": 2527.4,
+    "process_rss_mb": 59.8,
+    "process_peak_working_set_mb": 59.9
+  },
+  "torch_imported_before_start": false,
+  "steps": {
+    "startup": {
+      "health_ms": 39.0,
+      "health": {
+        "ok": true,
+        "loaded": false,
+        "loading": false,
+        "state": "not_loaded",
+        "model": "yourmt3plus",
+        "device": "cpu",
+        "queue": 0,
+        "memory": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 2518.6,
+          "process_rss_mb": 65.7,
+          "process_peak_working_set_mb": 65.7
+        }
+      },
+      "torch_imported_after_start": false,
+      "service_health": {
+        "ok": true,
+        "engine": "yourmt3plus",
+        "version": "mt3-service-1",
+        "model": "yourmt3plus",
+        "backend": "yourmt3plus",
+        "device": "cpu",
+        "state": "not_loaded",
+        "loaded": false,
+        "loading": false,
+        "error": null,
+        "busy": false,
+        "currentTask": null,
+        "queue": 0,
+        "maxQueue": 4,
+        "stats": {
+          "tasks": 0,
+          "queued": 0
+        },
+        "models": [
+          {
+            "id": "yourmt3plus",
+            "loaded": false,
+            "state": "not_loaded",
+            "device": "cpu",
+            "modelVersion": "",
+            "sourceRevision": "",
+            "precision": "32",
+            "maxAudioSec": 0.0,
+            "checkpointSha256": ""
+          }
+        ],
+        "limits": {
+          "min_available_mb": 600.0,
+          "min_task_available_mb": 400.0,
+          "max_audio_sec": 0.0,
+          "segment_estimate_mb": 0.5,
+          "track_policy": "automatic",
+          "max_queue": 4,
+          "note": "8GB Windows 本机安全阈值；可通过环境变量/启动参数调整。"
+        },
+        "memory": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 2518.6,
+          "process_rss_mb": 65.7,
+          "process_peak_working_set_mb": 65.7
+        },
+        "lastLoad": null,
+        "lastUnload": null,
+        "startedAt": 1797587919.067581
+      }
+    },
+    "load": {
+      "http_ms": 26222.1,
+      "response": {
+        "ok": true,
+        "modelId": "yourmt3plus",
+        "modelVersion": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+        "device": "cpu",
+        "precision": "32",
+        "bytes": 0,
+        "loadMs": 26218.0,
+        "load": {
+          "started_at": "2026-12-18T10:58:41+0100",
+          "source_dir": "C:\\Users\\xuyang\\AppData\\Local\\MusicStudioPro\\yourmt3_space",
+          "source_revision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+          "checkpoint": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\checkpoint\\model.ckpt",
+          "checkpoint_sha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6",
+          "runtime_dir": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime",
+          "success": true,
+          "model_loaded": true,
+          "device": "cpu",
+          "precision": "32",
+          "torch": "2.5.1+cpu",
+          "torchaudio": "2.5.1+cpu",
+          "torch_cuda_available": false,
+          "model_class": "YourMT3",
+          "model_training": false,
+          "phases": {
+            "import_ms": 19109.1,
+            "load_total_ms": 4977.3,
+            "torch_load_checkpoint_ms": 735.0,
+            "model_init_approx_ms": 4242.3
+          },
+          "memory": {
+            "before": {
+              "system_total_mb": 8072.4,
+              "system_available_mb": 2522.7,
+              "process_rss_mb": 66.0,
+              "process_peak_working_set_mb": 66.0
+            },
+            "after_load": {
+              "system_total_mb": 8072.4,
+              "system_available_mb": 1738.8,
+              "process_rss_mb": 1106.2,
+              "process_peak_working_set_mb": 1106.2
+            }
+          }
+        },
+        "memoryBefore": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 2518.5,
+          "process_rss_mb": 65.8,
+          "process_peak_working_set_mb": 65.8
+        },
+        "memoryAfter": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1738.8,
+          "process_rss_mb": 1106.2,
+          "process_peak_working_set_mb": 1106.2
+        },
+        "note": "真实 YourMT3+ 模型已在 CPU 加载；此请求完成了模型初始化与 checkpoint 读取。"
+      },
+      "health_after": {
+        "ok": true,
+        "engine": "yourmt3plus",
+        "version": "mt3-service-1",
+        "model": "yourmt3plus",
+        "backend": "yourmt3plus",
+        "device": "cpu",
+        "state": "ready",
+        "loaded": true,
+        "loading": false,
+        "error": null,
+        "busy": false,
+        "currentTask": null,
+        "queue": 0,
+        "maxQueue": 4,
+        "stats": {
+          "tasks": 0,
+          "queued": 0
+        },
+        "models": [
+          {
+            "id": "yourmt3plus",
+            "loaded": true,
+            "state": "ready",
+            "device": "cpu",
+            "modelVersion": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "sourceRevision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "precision": "32",
+            "maxAudioSec": 0.0,
+            "checkpointSha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6"
+          }
+        ],
+        "limits": {
+          "min_available_mb": 600.0,
+          "min_task_available_mb": 400.0,
+          "max_audio_sec": 0.0,
+          "segment_estimate_mb": 0.5,
+          "track_policy": "automatic",
+          "max_queue": 4,
+          "note": "8GB Windows 本机安全阈值；可通过环境变量/启动参数调整。"
+        },
+        "memory": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1738.8,
+          "process_rss_mb": 1106.2,
+          "process_peak_working_set_mb": 1106.2
+        },
+        "lastLoad": {
+          "at": 1797587945.5099356,
+          "loadMs": 26218.0,
+          "memoryBefore": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 2518.5,
+            "process_rss_mb": 65.8,
+            "process_peak_working_set_mb": 65.8
+          },
+          "memoryAfter": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1738.8,
+            "process_rss_mb": 1106.2,
+            "process_peak_working_set_mb": 1106.2
+          },
+          "info": {
+            "started_at": "2026-12-18T10:58:41+0100",
+            "source_dir": "C:\\Users\\xuyang\\AppData\\Local\\MusicStudioPro\\yourmt3_space",
+            "source_revision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "checkpoint": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\checkpoint\\model.ckpt",
+            "checkpoint_sha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6",
+            "runtime_dir": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime",
+            "success": true,
+            "model_loaded": true,
+            "device": "cpu",
+            "precision": "32",
+            "torch": "2.5.1+cpu",
+            "torchaudio": "2.5.1+cpu",
+            "torch_cuda_available": false,
+            "model_class": "YourMT3",
+            "model_training": false,
+            "phases": {
+              "import_ms": 19109.1,
+              "load_total_ms": 4977.3,
+              "torch_load_checkpoint_ms": 735.0,
+              "model_init_approx_ms": 4242.3
+            },
+            "memory": {
+              "before": {
+                "system_total_mb": 8072.4,
+                "system_available_mb": 2522.7,
+                "process_rss_mb": 66.0,
+                "process_peak_working_set_mb": 66.0
+              },
+              "after_load": {
+                "system_total_mb": 8072.4,
+                "system_available_mb": 1738.8,
+                "process_rss_mb": 1106.2,
+                "process_peak_working_set_mb": 1106.2
+              }
+            }
+          }
+        },
+        "lastUnload": null,
+        "startedAt": 1797587919.067581
+      }
+    },
+    "inference": {
+      "submit_response": {
+        "id": "task-a273b6f1dada",
+        "taskId": "task-a273b6f1dada",
+        "state": "queued",
+        "progress": 0.0,
+        "label": "排队中",
+        "audioName": "e2e_short_3s.wav",
+        "durationSec": 3.0,
+        "createdAt": 1797587945.5288827,
+        "startedAt": null,
+        "endedAt": null,
+        "cancelRequested": false,
+        "cancelStage": "",
+        "error": null,
+        "errorCode": null,
+        "inferenceMs": null,
+        "estimatedSegments": 2,
+        "segments": null,
+        "batches": null,
+        "completedSegments": 0,
+        "trackPolicy": "automatic",
+        "progressStage": "queued",
+        "metrics": {
+          "queued_at": 1797587945.5288827,
+          "before": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1738.5,
+            "process_rss_mb": 1106.2,
+            "process_peak_working_set_mb": 1106.2
+          },
+          "before_inference": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1738.5,
+            "process_rss_mb": 1106.2,
+            "process_peak_working_set_mb": 1106.2
+          }
+        },
+        "ok": true
+      },
+      "submit_ms": 15.5,
+      "wait_s": 2.11,
+      "task": {
+        "id": "task-a273b6f1dada",
+        "taskId": "task-a273b6f1dada",
+        "state": "completed",
+        "progress": 1.0,
+        "label": "完成",
+        "audioName": "e2e_short_3s.wav",
+        "durationSec": 3.0,
+        "createdAt": 1797587945.5288827,
+        "startedAt": 1797587945.5288827,
+        "endedAt": 1797587947.6005716,
+        "cancelRequested": false,
+        "cancelStage": "",
+        "error": null,
+        "errorCode": null,
+        "inferenceMs": 1810.4,
+        "estimatedSegments": 2,
+        "segments": 2,
+        "batches": 1,
+        "completedSegments": 2,
+        "trackPolicy": "automatic",
+        "progressStage": "completed",
+        "metrics": {
+          "queued_at": 1797587945.5288827,
+          "before": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1738.5,
+            "process_rss_mb": 1106.2,
+            "process_peak_working_set_mb": 1106.2
+          },
+          "before_inference": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1738.5,
+            "process_rss_mb": 1106.2,
+            "process_peak_working_set_mb": 1106.2
+          },
+          "after_inference": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1793.0,
+            "process_rss_mb": 1054.4,
+            "process_peak_working_set_mb": 1150.5
+          },
+          "timings": {
+            "preprocess_ms": 62.9,
+            "inference_ms": 1744.1,
+            "merge_post_ms": 3.2
+          },
+          "audio_info": {
+            "sample_rate": 44100,
+            "channels": 1,
+            "frames": 132300,
+            "duration_sec": 3.0,
+            "estimated_segments": 2,
+            "segment_sec": 2.047938
+          },
+          "resample_calls": [
+            {
+              "orig_freq": 44100,
+              "new_freq": 16000,
+              "input_shape": [
+                1,
+                132300
+              ]
+            }
+          ],
+          "segment_sec": 2.047938,
+          "estimated_segments": 2,
+          "after_convert": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1798.3,
+            "process_rss_mb": 1054.4,
+            "process_peak_working_set_mb": 1150.5
+          },
+          "after": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1798.5,
+            "process_rss_mb": 1054.4,
+            "process_peak_working_set_mb": 1150.5
+          }
+        },
+        "midiPath": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\model_output\\mt3_task_a273b6f1dada.mid",
+        "result": {
+          "version": 2,
+          "duration": 3.010417,
+          "timeUnit": "seconds",
+          "source": {
+            "backend": "yourmt3plus",
+            "backendVersion": "",
+            "model": "yourmt3plus",
+            "modelVersion": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "createdAt": "2026-12-18T09:59:07.584Z",
+            "device": "cpu",
+            "sourceRevision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "conversion": "midi-to-ir.mjs",
+            "midi": {
+              "type": 1,
+              "ticksPerBeat": 480,
+              "inputTracks": 1,
+              "emptyTracks": 1,
+              "originalTracks": 1
+            },
+            "trackOrganization": {
+              "policy": "automatic",
+              "thresholds": {
+                "max_fragment_notes": 16,
+                "max_fragment_ratio": 0.25,
+                "max_fragment_span_ratio": 0.4,
+                "min_pitch_match": 0.8,
+                "min_containment": 0.8,
+                "dedupe_duplicates": true,
+                "min_duplicate_match": 0.6
+              },
+              "inputTracks": [
+                {
+                  "id": "mt3-midi-1-c0-p65",
+                  "midiTrack": 1,
+                  "name": "Singing Voice",
+                  "instrumentHint": "Singing Voice",
+                  "program": 65,
+                  "channel": 0,
+                  "isDrum": false,
+                  "noteCount": 7,
+                  "onsetSec": 0.410417,
+                  "offsetSec": 3.010417,
+                  "spanSec": 2.6,
+                  "pitchRange": [
+                    47,
+                    56
+                  ]
+                }
+              ],
+              "outputTracks": [
+                {
+                  "id": "mt3-midi-1-c0-p65",
+                  "midiTrack": 1,
+                  "name": "Singing Voice",
+                  "instrumentHint": "Singing Voice",
+                  "program": 65,
+                  "channel": 0,
+                  "isDrum": false,
+                  "noteCount": 7,
+                  "onsetSec": 0.410417,
+                  "offsetSec": 3.010417,
+                  "spanSec": 2.6,
+                  "pitchRange": [
+                    47,
+                    56
+                  ]
+                }
+              ],
+              "merges": [],
+              "unmergedCandidates": [],
+              "stats": {
+                "inputTracks": 1,
+                "outputTracks": 1,
+                "mergedTracks": 0,
+                "inputNotes": 7,
+                "outputNotes": 7,
+                "droppedDuplicateNotes": 0
+              },
+              "disclaimer": "Track organization is a traceable heuristic over model program labels; it does not prove real sound-source separation or instrument classification accuracy."
+            }
+          },
+          "timeMap": {
+            "bpm": 120,
+            "meterN": 4,
+            "meterD": 4,
+            "beats": [],
+            "source": "midi",
+            "tempoMap": [
+              {
+                "time": 0,
+                "bpm": 120
+              }
+            ]
+          },
+          "provenance": {
+            "source": "yourmt3plus",
+            "conversion": "midi-to-ir.mjs",
+            "midiType": 1,
+            "trackPolicy": "automatic"
+          },
+          "tracks": [
+            {
+              "id": "mt3-midi-1-c0-p65",
+              "name": "Singing Voice",
+              "instrument": "vocals",
+              "events": [
+                {
+                  "type": "note",
+                  "onset": 0.410417,
+                  "offset": 0.95,
+                  "pitch": 47,
+                  "velocity": 100,
+                  "confidence": 1,
+                  "channel": 0,
+                  "source": {
+                    "originTrackId": "mt3-midi-1-c0-p65",
+                    "originNoteIndex": 0,
+                    "midiTrack": 1,
+                    "channel": 0,
+                    "program": 65,
+                    "instrumentHint": "Singing Voice",
+                    "name": "Singing Voice",
+                    "isDrum": false,
+                    "originId": "mt3-midi-1-c0-p65-n0"
+                  },
+                  "extra": {
+                    "isDrum": false
+                  }
+                },
+                {
+                  "type": "note",
+                  "onset": 0.960417,
+                  "offset": 1.360417,
+                  "pitch": 47,
+                  "velocity": 100,
+                  "confidence": 1,
+                  "channel": 0,
+                  "source": {
+                    "originTrackId": "mt3-midi-1-c0-p65",
+                    "originNoteIndex": 1,
+                    "midiTrack": 1,
+                    "channel": 0,
+                    "program": 65,
+                    "instrumentHint": "Singing Voice",
+                    "name": "Singing Voice",
+                    "isDrum": false,
+                    "originId": "mt3-midi-1-c0-p65-n1"
+                  },
+                  "extra": {
+                    "isDrum": false
+                  }
+                },
+                {
+                  "type": "note",
+                  "onset": 1.369792,
+                  "offset": 1.780208,
+                  "pitch": 52,
+                  "velocity": 100,
+                  "confidence": 1,
+                  "channel": 0,
+                  "source": {
+                    "originTrackId": "mt3-midi-1-c0-p65",
+                    "originNoteIndex": 2,
+                    "midiTrack": 1,
+                    "channel": 0,
+                    "program": 65,
+                    "instrumentHint": "Singing Voice",
+                    "name": "Singing Voice",
+                    "isDrum": false,
+                    "originId": "mt3-midi-1-c0-p65-n2"
+                  },
+                  "extra": {
+                    "isDrum": false
+                  }
+                },
+                {
+                  "type": "note",
+                  "onset": 1.789583,
+                  "offset": 2,
+                  "pitch": 54,
+                  "velocity": 100,
+                  "confidence": 1,
+                  "channel": 0,
+                  "source": {
+                    "originTrackId": "mt3-midi-1-c0-p65",
+                    "originNoteIndex": 3,
+                    "midiTrack": 1,
+                    "channel": 0,
+                    "program": 65,
+                    "instrumentHint": "Singing Voice",
+                    "name": "Singing Voice",
+                    "isDrum": false,
+                    "originId": "mt3-midi-1-c0-p65-n3"
+                  },
+                  "extra": {
+                    "isDrum": false
+                  }
+                },
+                {
+                  "type": "note",
+                  "onset": 2.010417,
+                  "offset": 2.4,
+                  "pitch": 54,
+                  "velocity": 100,
+                  "confidence": 1,
+                  "channel": 0,
+                  "source": {
+                    "originTrackId": "mt3-midi-1-c0-p65",
+                    "originNoteIndex": 4,
+                    "midiTrack": 1,
+                    "channel": 0,
+                    "program": 65,
+                    "instrumentHint": "Singing Voice",
+                    "name": "Singing Voice",
+                    "isDrum": false,
+                    "originId": "mt3-midi-1-c0-p65-n4"
+                  },
+                  "extra": {
+                    "isDrum": false
+                  }
+                },
+                {
+                  "type": "note",
+                  "onset": 2.510417,
+                  "offset": 2.75,
+                  "pitch": 56,
+                  "velocity": 100,
+                  "confidence": 1,
+                  "channel": 0,
+                  "source": {
+                    "originTrackId": "mt3-midi-1-c0-p65",
+                    "originNoteIndex": 5,
+                    "midiTrack": 1,
+                    "channel": 0,
+                    "program": 65,
+                    "instrumentHint": "Singing Voice",
+                    "name": "Singing Voice",
+                    "isDrum": false,
+                    "originId": "mt3-midi-1-c0-p65-n5"
+                  },
+                  "extra": {
+                    "isDrum": false
+                  }
+                },
+                {
+                  "type": "note",
+                  "onset": 2.769792,
+                  "offset": 3.010417,
+                  "pitch": 51,
+                  "velocity": 100,
+                  "confidence": 1,
+                  "channel": 0,
+                  "source": {
+                    "originTrackId": "mt3-midi-1-c0-p65",
+                    "originNoteIndex": 6,
+                    "midiTrack": 1,
+                    "channel": 0,
+                    "program": 65,
+                    "instrumentHint": "Singing Voice",
+                    "name": "Singing Voice",
+                    "isDrum": false,
+                    "originId": "mt3-midi-1-c0-p65-n6"
+                  },
+                  "extra": {
+                    "isDrum": false
+                  }
+                }
+              ],
+              "role": "lead",
+              "kind": "mel",
+              "sourceRole": "yourmt3plus",
+              "source": {
+                "backend": "yourmt3plus",
+                "midiTrack": 1,
+                "program": 65,
+                "channel": 0,
+                "instrumentHint": "Singing Voice",
+                "isDrum": false
+              }
+            }
+          ],
+          "warnings": [
+            "MIDI empty track(s) skipped: 0"
+          ]
+        }
+      },
+      "ir_validation": {
+        "returncode": 0,
+        "result": {
+          "ok": true,
+          "errors": [],
+          "warnings": [],
+          "tracks": 1,
+          "events": 7
+        },
+        "ir_path": "C:\\lzj\\DSwork\\music-studio-pro\\server\\ai\\mt3\\results\\real_e2e_ir.json",
+        "ir_summary": {
+          "version": 2,
+          "duration": 3.010417,
+          "tracks": 1,
+          "track_names": [
+            "Singing Voice"
+          ],
+          "instruments": [
+            "vocals"
+          ],
+          "events": 7,
+          "source": {
+            "backend": "yourmt3plus",
+            "backendVersion": "",
+            "model": "yourmt3plus",
+            "modelVersion": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "createdAt": "2026-12-18T09:59:07.584Z",
+            "device": "cpu",
+            "sourceRevision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "conversion": "midi-to-ir.mjs",
+            "midi": {
+              "type": 1,
+              "ticksPerBeat": 480,
+              "inputTracks": 1,
+              "emptyTracks": 1,
+              "originalTracks": 1
+            },
+            "trackOrganization": {
+              "policy": "automatic",
+              "thresholds": {
+                "max_fragment_notes": 16,
+                "max_fragment_ratio": 0.25,
+                "max_fragment_span_ratio": 0.4,
+                "min_pitch_match": 0.8,
+                "min_containment": 0.8,
+                "dedupe_duplicates": true,
+                "min_duplicate_match": 0.6
+              },
+              "inputTracks": [
+                {
+                  "id": "mt3-midi-1-c0-p65",
+                  "midiTrack": 1,
+                  "name": "Singing Voice",
+                  "instrumentHint": "Singing Voice",
+                  "program": 65,
+                  "channel": 0,
+                  "isDrum": false,
+                  "noteCount": 7,
+                  "onsetSec": 0.410417,
+                  "offsetSec": 3.010417,
+                  "spanSec": 2.6,
+                  "pitchRange": [
+                    47,
+                    56
+                  ]
+                }
+              ],
+              "outputTracks": [
+                {
+                  "id": "mt3-midi-1-c0-p65",
+                  "midiTrack": 1,
+                  "name": "Singing Voice",
+                  "instrumentHint": "Singing Voice",
+                  "program": 65,
+                  "channel": 0,
+                  "isDrum": false,
+                  "noteCount": 7,
+                  "onsetSec": 0.410417,
+                  "offsetSec": 3.010417,
+                  "spanSec": 2.6,
+                  "pitchRange": [
+                    47,
+                    56
+                  ]
+                }
+              ],
+              "merges": [],
+              "unmergedCandidates": [],
+              "stats": {
+                "inputTracks": 1,
+                "outputTracks": 1,
+                "mergedTracks": 0,
+                "inputNotes": 7,
+                "outputNotes": 7,
+                "droppedDuplicateNotes": 0
+              },
+              "disclaimer": "Track organization is a traceable heuristic over model program labels; it does not prove real sound-source separation or instrument classification accuracy."
+            }
+          }
+        }
+      },
+      "midi_mido": {
+        "size_bytes": 122,
+        "type": 1,
+        "tracks": 2,
+        "note_on": 7,
+        "length_sec": 3.01,
+        "path": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\model_output\\mt3_task_a273b6f1dada.mid"
+      }
+    },
+    "queued_cancel": {
+      "task_a_id": "task-8b670baf9de0",
+      "task_b_id": "task-827af2365231",
+      "b_state_before": "queued",
+      "cancel_response": {
+        "ok": true,
+        "taskId": "task-827af2365231",
+        "state": "cancelled",
+        "cancelRequested": true,
+        "cancelStage": "queued",
+        "immediatelyCancelled": true,
+        "interruptible": false,
+        "note": "排队任务已立即取消。",
+        "task": {
+          "id": "task-827af2365231",
+          "taskId": "task-827af2365231",
+          "state": "cancelled",
+          "progress": 0.0,
+          "label": "已取消（排队中）",
+          "audioName": "e2e_b.wav",
+          "durationSec": 3.0,
+          "createdAt": 1797587947.8427484,
+          "startedAt": null,
+          "endedAt": 1797587947.8496995,
+          "cancelRequested": true,
+          "cancelStage": "queued",
+          "error": "cancelled by user",
+          "errorCode": "cancelled",
+          "inferenceMs": null,
+          "estimatedSegments": 2,
+          "segments": null,
+          "batches": null,
+          "completedSegments": 0,
+          "trackPolicy": "automatic",
+          "progressStage": "queued",
+          "metrics": {
+            "queued_at": 1797587947.8427484
+          }
+        }
+      },
+      "cancel_elapsed_ms": 30.8,
+      "b_state_after": "cancelled",
+      "a_final": "completed",
+      "a_wait_s": 2.1
+    },
+    "running_cancel": {
+      "task_id": "task-98df7829043e",
+      "state_when_cancel_sent": "running",
+      "cancel_response": {
+        "ok": true,
+        "taskId": "task-98df7829043e",
+        "state": "cancelling",
+        "cancelRequested": true,
+        "cancelStage": "running_requested",
+        "immediatelyCancelled": false,
+        "interruptible": false,
+        "note": "已记录取消请求；上游推理无法安全中断，将在当前推理返回后丢弃结果并转为 cancelled。",
+        "task": {
+          "id": "task-98df7829043e",
+          "taskId": "task-98df7829043e",
+          "state": "cancelling",
+          "progress": 0.05,
+          "label": "已请求取消，等待当前推理结束",
+          "audioName": "e2e_c.wav",
+          "durationSec": 3.0,
+          "createdAt": 1797587949.9684308,
+          "startedAt": 1797587949.9684308,
+          "endedAt": null,
+          "cancelRequested": true,
+          "cancelStage": "running_requested",
+          "error": null,
+          "errorCode": null,
+          "inferenceMs": null,
+          "estimatedSegments": 2,
+          "segments": null,
+          "batches": null,
+          "completedSegments": 0,
+          "trackPolicy": "automatic",
+          "progressStage": "audio",
+          "metrics": {
+            "queued_at": 1797587949.9684308,
+            "before": {
+              "system_total_mb": 8072.4,
+              "system_available_mb": 1977.9,
+              "process_rss_mb": 868.2,
+              "process_peak_working_set_mb": 1150.5
+            },
+            "before_inference": {
+              "system_total_mb": 8072.4,
+              "system_available_mb": 1977.9,
+              "process_rss_mb": 868.2,
+              "process_peak_working_set_mb": 1150.5
+            }
+          }
+        }
+      },
+      "cancel_http_ms": 2.3,
+      "state_after_cancel_request": "cancelling",
+      "final_state": "cancelled",
+      "time_after_cancel_request_s": 0.11,
+      "result_present": false,
+      "error_code": "cancelled"
+    },
+    "unload": {
+      "response": {
+        "ok": true,
+        "modelId": "yourmt3plus",
+        "wasLoaded": true,
+        "unload": {
+          "unloaded": true,
+          "was_loaded": true,
+          "model_ref_released": true,
+          "model_ref_still_alive": false,
+          "memory_before": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1974.4,
+            "process_rss_mb": 865.9,
+            "process_peak_working_set_mb": 1150.5
+          },
+          "memory_after": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1973.0,
+            "process_rss_mb": 865.7,
+            "process_peak_working_set_mb": 1150.5
+          },
+          "note": "Python GC 已执行；RSS/系统可用内存不一定立即完全归还（torch/模块和分配器缓存可能保留）。"
+        },
+        "memoryBefore": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1974.4,
+          "process_rss_mb": 865.9,
+          "process_peak_working_set_mb": 1150.5
+        },
+        "memoryAfter": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1973.0,
+          "process_rss_mb": 865.7,
+          "process_peak_working_set_mb": 1150.5
+        },
+        "memory": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1973.0,
+          "process_rss_mb": 865.7,
+          "process_peak_working_set_mb": 1150.5
+        },
+        "note": "Python GC 已执行；模型对象是否释放见 unload.modelRefReleased。RSS/系统内存不保证立即完全归还。"
+      },
+      "health_after": {
+        "ok": true,
+        "engine": "yourmt3plus",
+        "version": "mt3-service-1",
+        "model": "yourmt3plus",
+        "backend": "yourmt3plus",
+        "device": "cpu",
+        "state": "not_loaded",
+        "loaded": false,
+        "loading": false,
+        "error": null,
+        "busy": false,
+        "currentTask": null,
+        "queue": 0,
+        "maxQueue": 4,
+        "stats": {
+          "tasks": 4,
+          "queued": 0
+        },
+        "models": [
+          {
+            "id": "yourmt3plus",
+            "loaded": false,
+            "state": "not_loaded",
+            "device": "cpu",
+            "modelVersion": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "sourceRevision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "precision": "32",
+            "maxAudioSec": 0.0,
+            "checkpointSha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6"
+          }
+        ],
+        "limits": {
+          "min_available_mb": 600.0,
+          "min_task_available_mb": 400.0,
+          "max_audio_sec": 0.0,
+          "segment_estimate_mb": 0.5,
+          "track_policy": "automatic",
+          "max_queue": 4,
+          "note": "8GB Windows 本机安全阈值；可通过环境变量/启动参数调整。"
+        },
+        "memory": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1973.0,
+          "process_rss_mb": 865.7,
+          "process_peak_working_set_mb": 1150.5
+        },
+        "lastLoad": {
+          "at": 1797587945.5099356,
+          "loadMs": 26218.0,
+          "memoryBefore": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 2518.5,
+            "process_rss_mb": 65.8,
+            "process_peak_working_set_mb": 65.8
+          },
+          "memoryAfter": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1738.8,
+            "process_rss_mb": 1106.2,
+            "process_peak_working_set_mb": 1106.2
+          },
+          "info": {
+            "started_at": "2026-12-18T10:58:41+0100",
+            "source_dir": "C:\\Users\\xuyang\\AppData\\Local\\MusicStudioPro\\yourmt3_space",
+            "source_revision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "checkpoint": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\checkpoint\\model.ckpt",
+            "checkpoint_sha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6",
+            "runtime_dir": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime",
+            "success": true,
+            "model_loaded": true,
+            "device": "cpu",
+            "precision": "32",
+            "torch": "2.5.1+cpu",
+            "torchaudio": "2.5.1+cpu",
+            "torch_cuda_available": false,
+            "model_class": "YourMT3",
+            "model_training": false,
+            "phases": {
+              "import_ms": 19109.1,
+              "load_total_ms": 4977.3,
+              "torch_load_checkpoint_ms": 735.0,
+              "model_init_approx_ms": 4242.3
+            },
+            "memory": {
+              "before": {
+                "system_total_mb": 8072.4,
+                "system_available_mb": 2522.7,
+                "process_rss_mb": 66.0,
+                "process_peak_working_set_mb": 66.0
+              },
+              "after_load": {
+                "system_total_mb": 8072.4,
+                "system_available_mb": 1738.8,
+                "process_rss_mb": 1106.2,
+                "process_peak_working_set_mb": 1106.2
+              }
+            }
+          }
+        },
+        "lastUnload": {
+          "at": 1797587950.467603,
+          "wasLoaded": true,
+          "result": {
+            "unloaded": true,
+            "was_loaded": true,
+            "model_ref_released": true,
+            "model_ref_still_alive": false,
+            "memory_before": {
+              "system_total_mb": 8072.4,
+              "system_available_mb": 1974.4,
+              "process_rss_mb": 865.9,
+              "process_peak_working_set_mb": 1150.5
+            },
+            "memory_after": {
+              "system_total_mb": 8072.4,
+              "system_available_mb": 1973.0,
+              "process_rss_mb": 865.7,
+              "process_peak_working_set_mb": 1150.5
+            },
+            "note": "Python GC 已执行；RSS/系统可用内存不一定立即完全归还（torch/模块和分配器缓存可能保留）。"
+          },
+          "memoryBefore": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1974.4,
+            "process_rss_mb": 865.9,
+            "process_peak_working_set_mb": 1150.5
+          },
+          "memoryAfter": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1973.0,
+            "process_rss_mb": 865.7,
+            "process_peak_working_set_mb": 1150.5
+          }
+        },
+        "startedAt": 1797587919.067581
+      }
+    },
+    "reload": {
+      "response": {
+        "ok": true,
+        "modelId": "yourmt3plus",
+        "modelVersion": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+        "device": "cpu",
+        "precision": "32",
+        "bytes": 0,
+        "loadMs": 6406.0,
+        "load": {
+          "started_at": "2026-12-18T10:59:12+0100",
+          "source_dir": "C:\\Users\\xuyang\\AppData\\Local\\MusicStudioPro\\yourmt3_space",
+          "source_revision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+          "checkpoint": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\checkpoint\\model.ckpt",
+          "checkpoint_sha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6",
+          "runtime_dir": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime",
+          "success": true,
+          "model_loaded": true,
+          "device": "cpu",
+          "precision": "32",
+          "torch": "2.5.1+cpu",
+          "torchaudio": "2.5.1+cpu",
+          "torch_cuda_available": false,
+          "model_class": "YourMT3",
+          "model_training": false,
+          "phases": {
+            "import_ms": 0.0,
+            "load_total_ms": 4402.2,
+            "torch_load_checkpoint_ms": 523.7,
+            "model_init_approx_ms": 3878.5
+          },
+          "memory": {
+            "before": {
+              "system_total_mb": 8072.4,
+              "system_available_mb": 1973.0,
+              "process_rss_mb": 865.7,
+              "process_peak_working_set_mb": 1150.5
+            },
+            "after_load": {
+              "system_total_mb": 8072.4,
+              "system_available_mb": 1713.2,
+              "process_rss_mb": 1132.6,
+              "process_peak_working_set_mb": 1150.5
+            }
+          }
+        },
+        "memoryBefore": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1973.0,
+          "process_rss_mb": 865.7,
+          "process_peak_working_set_mb": 1150.5
+        },
+        "memoryAfter": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1713.2,
+          "process_rss_mb": 1132.6,
+          "process_peak_working_set_mb": 1150.5
+        },
+        "note": "真实 YourMT3+ 模型已在 CPU 加载；此请求完成了模型初始化与 checkpoint 读取。"
+      },
+      "health_after": {
+        "ok": true,
+        "engine": "yourmt3plus",
+        "version": "mt3-service-1",
+        "model": "yourmt3plus",
+        "backend": "yourmt3plus",
+        "device": "cpu",
+        "state": "ready",
+        "loaded": true,
+        "loading": false,
+        "error": null,
+        "busy": false,
+        "currentTask": null,
+        "queue": 0,
+        "maxQueue": 4,
+        "stats": {
+          "tasks": 4,
+          "queued": 0
+        },
+        "models": [
+          {
+            "id": "yourmt3plus",
+            "loaded": true,
+            "state": "ready",
+            "device": "cpu",
+            "modelVersion": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "sourceRevision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "precision": "32",
+            "maxAudioSec": 0.0,
+            "checkpointSha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6"
+          }
+        ],
+        "limits": {
+          "min_available_mb": 600.0,
+          "min_task_available_mb": 400.0,
+          "max_audio_sec": 0.0,
+          "segment_estimate_mb": 0.5,
+          "track_policy": "automatic",
+          "max_queue": 4,
+          "note": "8GB Windows 本机安全阈值；可通过环境变量/启动参数调整。"
+        },
+        "memory": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1713.2,
+          "process_rss_mb": 1132.6,
+          "process_peak_working_set_mb": 1150.5
+        },
+        "lastLoad": {
+          "at": 1797587956.8820636,
+          "loadMs": 6406.0,
+          "memoryBefore": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1973.0,
+            "process_rss_mb": 865.7,
+            "process_peak_working_set_mb": 1150.5
+          },
+          "memoryAfter": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1713.2,
+            "process_rss_mb": 1132.6,
+            "process_peak_working_set_mb": 1150.5
+          },
+          "info": {
+            "started_at": "2026-12-18T10:59:12+0100",
+            "source_dir": "C:\\Users\\xuyang\\AppData\\Local\\MusicStudioPro\\yourmt3_space",
+            "source_revision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "checkpoint": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\checkpoint\\model.ckpt",
+            "checkpoint_sha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6",
+            "runtime_dir": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime",
+            "success": true,
+            "model_loaded": true,
+            "device": "cpu",
+            "precision": "32",
+            "torch": "2.5.1+cpu",
+            "torchaudio": "2.5.1+cpu",
+            "torch_cuda_available": false,
+            "model_class": "YourMT3",
+            "model_training": false,
+            "phases": {
+              "import_ms": 0.0,
+              "load_total_ms": 4402.2,
+              "torch_load_checkpoint_ms": 523.7,
+              "model_init_approx_ms": 3878.5
+            },
+            "memory": {
+              "before": {
+                "system_total_mb": 8072.4,
+                "system_available_mb": 1973.0,
+                "process_rss_mb": 865.7,
+                "process_peak_working_set_mb": 1150.5
+              },
+              "after_load": {
+                "system_total_mb": 8072.4,
+                "system_available_mb": 1713.2,
+                "process_rss_mb": 1132.6,
+                "process_peak_working_set_mb": 1150.5
+              }
+            }
+          }
+        },
+        "lastUnload": {
+          "at": 1797587950.467603,
+          "wasLoaded": true,
+          "result": {
+            "unloaded": true,
+            "was_loaded": true,
+            "model_ref_released": true,
+            "model_ref_still_alive": false,
+            "memory_before": {
+              "system_total_mb": 8072.4,
+              "system_available_mb": 1974.4,
+              "process_rss_mb": 865.9,
+              "process_peak_working_set_mb": 1150.5
+            },
+            "memory_after": {
+              "system_total_mb": 8072.4,
+              "system_available_mb": 1973.0,
+              "process_rss_mb": 865.7,
+              "process_peak_working_set_mb": 1150.5
+            },
+            "note": "Python GC 已执行；RSS/系统可用内存不一定立即完全归还（torch/模块和分配器缓存可能保留）。"
+          },
+          "memoryBefore": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1974.4,
+            "process_rss_mb": 865.9,
+            "process_peak_working_set_mb": 1150.5
+          },
+          "memoryAfter": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1973.0,
+            "process_rss_mb": 865.7,
+            "process_peak_working_set_mb": 1150.5
+          }
+        },
+        "startedAt": 1797587919.067581
+      }
+    },
+    "final_unload": {
+      "ok": true,
+      "modelId": "yourmt3plus",
+      "wasLoaded": true,
+      "unload": {
+        "unloaded": true,
+        "was_loaded": true,
+        "model_ref_released": true,
+        "model_ref_still_alive": false,
+        "memory_before": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1713.2,
+          "process_rss_mb": 1132.6,
+          "process_peak_working_set_mb": 1150.5
+        },
+        "memory_after": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1713.8,
+          "process_rss_mb": 1132.4,
+          "process_peak_working_set_mb": 1150.5
+        },
+        "note": "Python GC 已执行；RSS/系统可用内存不一定立即完全归还（torch/模块和分配器缓存可能保留）。"
+      },
+      "memoryBefore": {
+        "system_total_mb": 8072.4,
+        "system_available_mb": 1713.2,
+        "process_rss_mb": 1132.6,
+        "process_peak_working_set_mb": 1150.5
+      },
+      "memoryAfter": {
+        "system_total_mb": 8072.4,
+        "system_available_mb": 1713.8,
+        "process_rss_mb": 1132.4,
+        "process_peak_working_set_mb": 1150.5
+      },
+      "memory": {
+        "system_total_mb": 8072.4,
+        "system_available_mb": 1713.8,
+        "process_rss_mb": 1132.4,
+        "process_peak_working_set_mb": 1150.5
+      },
+      "note": "Python GC 已执行；模型对象是否释放见 unload.modelRefReleased。RSS/系统内存不保证立即完全归还。",
+      "health_after": {
+        "ok": true,
+        "engine": "yourmt3plus",
+        "version": "mt3-service-1",
+        "model": "yourmt3plus",
+        "backend": "yourmt3plus",
+        "device": "cpu",
+        "state": "not_loaded",
+        "loaded": false,
+        "loading": false,
+        "error": null,
+        "busy": false,
+        "currentTask": null,
+        "queue": 0,
+        "maxQueue": 4,
+        "stats": {
+          "tasks": 4,
+          "queued": 0
+        },
+        "models": [
+          {
+            "id": "yourmt3plus",
+            "loaded": false,
+            "state": "not_loaded",
+            "device": "cpu",
+            "modelVersion": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "sourceRevision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "precision": "32",
+            "maxAudioSec": 0.0,
+            "checkpointSha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6"
+          }
+        ],
+        "limits": {
+          "min_available_mb": 600.0,
+          "min_task_available_mb": 400.0,
+          "max_audio_sec": 0.0,
+          "segment_estimate_mb": 0.5,
+          "track_policy": "automatic",
+          "max_queue": 4,
+          "note": "8GB Windows 本机安全阈值；可通过环境变量/启动参数调整。"
+        },
+        "memory": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1713.8,
+          "process_rss_mb": 1132.4,
+          "process_peak_working_set_mb": 1150.5
+        },
+        "lastLoad": {
+          "at": 1797587956.8820636,
+          "loadMs": 6406.0,
+          "memoryBefore": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1973.0,
+            "process_rss_mb": 865.7,
+            "process_peak_working_set_mb": 1150.5
+          },
+          "memoryAfter": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1713.2,
+            "process_rss_mb": 1132.6,
+            "process_peak_working_set_mb": 1150.5
+          },
+          "info": {
+            "started_at": "2026-12-18T10:59:12+0100",
+            "source_dir": "C:\\Users\\xuyang\\AppData\\Local\\MusicStudioPro\\yourmt3_space",
+            "source_revision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+            "checkpoint": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\checkpoint\\model.ckpt",
+            "checkpoint_sha256": "76673d4289aae1a66984b3fee59157d484cda8fdf9b56279251b137321d448e6",
+            "runtime_dir": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime",
+            "success": true,
+            "model_loaded": true,
+            "device": "cpu",
+            "precision": "32",
+            "torch": "2.5.1+cpu",
+            "torchaudio": "2.5.1+cpu",
+            "torch_cuda_available": false,
+            "model_class": "YourMT3",
+            "model_training": false,
+            "phases": {
+              "import_ms": 0.0,
+              "load_total_ms": 4402.2,
+              "torch_load_checkpoint_ms": 523.7,
+              "model_init_approx_ms": 3878.5
+            },
+            "memory": {
+              "before": {
+                "system_total_mb": 8072.4,
+                "system_available_mb": 1973.0,
+                "process_rss_mb": 865.7,
+                "process_peak_working_set_mb": 1150.5
+              },
+              "after_load": {
+                "system_total_mb": 8072.4,
+                "system_available_mb": 1713.2,
+                "process_rss_mb": 1132.6,
+                "process_peak_working_set_mb": 1150.5
+              }
+            }
+          }
+        },
+        "lastUnload": {
+          "at": 1797587957.229643,
+          "wasLoaded": true,
+          "result": {
+            "unloaded": true,
+            "was_loaded": true,
+            "model_ref_released": true,
+            "model_ref_still_alive": false,
+            "memory_before": {
+              "system_total_mb": 8072.4,
+              "system_available_mb": 1713.2,
+              "process_rss_mb": 1132.6,
+              "process_peak_working_set_mb": 1150.5
+            },
+            "memory_after": {
+              "system_total_mb": 8072.4,
+              "system_available_mb": 1713.8,
+              "process_rss_mb": 1132.4,
+              "process_peak_working_set_mb": 1150.5
+            },
+            "note": "Python GC 已执行；RSS/系统可用内存不一定立即完全归还（torch/模块和分配器缓存可能保留）。"
+          },
+          "memoryBefore": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1713.2,
+            "process_rss_mb": 1132.6,
+            "process_peak_working_set_mb": 1150.5
+          },
+          "memoryAfter": {
+            "system_total_mb": 8072.4,
+            "system_available_mb": 1713.8,
+            "process_rss_mb": 1132.4,
+            "process_peak_working_set_mb": 1150.5
+          }
+        },
+        "startedAt": 1797587919.067581
+      }
+    },
+    "shutdown": {
+      "http_ms": 218.6,
+      "uvicorn_thread_alive": false,
+      "lifespan_result": {
+        "ok": true,
+        "workerAlive": false,
+        "cancelledQueued": 0,
+        "unload": null,
+        "unloadError": null,
+        "memory": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 1714.2,
+          "process_rss_mb": 1131.8,
+          "process_peak_working_set_mb": 1150.5
+        },
+        "note": "关闭时若有运行中的上游推理且超时，不伪造立即停止；进程退出前可能无法释放全部内存。"
+      },
+      "memory_after": {
+        "system_total_mb": 8072.4,
+        "system_available_mb": 1714.7,
+        "process_rss_mb": 1131.6,
+        "process_peak_working_set_mb": 1150.5
+      }
+    }
+  },
+  "errors": [],
+  "success": true,
+  "completed_at": "2026-12-18T10:59:17+0100",
+  "memory_end": {
+    "system_total_mb": 8072.4,
+    "system_available_mb": 1714.9,
+    "process_rss_mb": 1131.6,
+    "process_peak_working_set_mb": 1150.5
+  },
+  "torch_imported_at_end": true
+}

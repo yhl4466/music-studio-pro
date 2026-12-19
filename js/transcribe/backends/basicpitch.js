@@ -148,7 +148,7 @@ export class BasicPitchBackend extends TranscriptionBackend {
             h.onProgress && h.onProgress(m.pct || 0, { phase: m.phase, doneSec: m.doneSec, duration: m.duration });
           } else if (m.type === 'partial') {
             lastPartial = m;
-            if (h.onPartial) h.onPartial(this._toIR(m.notes, m.duration, o, performance.now() - t0));
+            if (h.onPartial) h.onPartial(this._toIR(m.notes, m.duration, o, performance.now() - t0), { doneSec: m.doneSec, duration: m.duration, backend: m.backend });
           } else if (m.type === 'result') {
             cleanup(); resolve(m);
           } else if (m.type === 'cancelled') {

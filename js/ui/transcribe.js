@@ -13,8 +13,9 @@ import { stopPlay } from '../audio/engine.js';
 import { synthVoice } from '../audio/synth.js';
 import { transcribeAudioContext, friendlyMessage } from '../audio/transcribe/index.js';
 import {
-  listBackends, createBackend, decodeForTranscription, filterIR, quantizeIR, irStats, noteEvent, cleanupIR
+  listBackends, createBackend, decodeForTranscription, filterIR, quantizeIR, irStats, noteEvent, cleanupIR, validateIR
 } from '../transcribe/index.js';
+import { AiEngineManager, Mt3Adapter, MT3_ENGINE_SPEC } from '../ai/index.js';
 import { importEventIR, previewImportIR, stepSeconds, gridFitsPat } from '../io/eventimport.js';
 import { GRIDS, gridSeconds, estimateTempo, suggestGrid } from '../transcribe/rhythm.js';
 import { SeparationService, DEFAULT_SEPARATION_BASE, STEM_META } from '../transcribe/separate.js';
@@ -33,6 +34,7 @@ const SENS_PRESET = {
   standard: { onsetThresh: 0.5, frameThresh: 0.3, minNoteFrames: 11 },
   sensitive: { onsetThresh: 0.4, frameThresh: 0.22, minNoteFrames: 8 }
 };
+const DEFAULT_MT3_URL = 'http://127.0.0.1:8792';
 
 let S = null;
 /* 后端实例（含 Worker 与已加载的模型）跨面板复用：
@@ -63,7 +65,11 @@ export function openAudioTranscribe(){
     audio: null, audioTimer: 0,
     notePlay: null, job: null,
     drag: null, selNote: null, undo: [], nid: 1,
-    timings: null, warnings: [], perStem: []
+    timings: null, warnings: [], perStem: [],
+    mt3: {
+      url: DEFAULT_MT3_URL, manager: null, adapter: null, probe: null,
+      loaded: false, loading: false, running: false, task: null, modelVersion: '', unsub: []
+    }
   };
   buildDom();
   wire();
@@ -79,6 +85,7 @@ function closePanel(){
   try { if (s.sep) s.sep.cancel() } catch (e) {}
   try { if (s.stemAudio) s.stemAudio.stop() } catch (e) {}
   try { if (s.backend) s.backend.cancel() } catch (e) {}
+  try { if (s.mt3 && s.mt3.task) s.mt3.task.cancel() } catch (e) {}
   /* 注意：这里**不销毁后端**。模型与 Worker 留在 backendPool 里复用（重开秒开）；
      真正释放由浏览器在页面关闭时完成，或用户点「释放模型」。 */
   try { stopAudio() } catch (e) {}
@@ -161,6 +168,26 @@ function buildDom(){
         '</div>' +
         '<div class="atp-dim" id="atpStemHint" style="margin-top:4px"></div>' +
       '</div>' +
+      '<div class="atp-sec" id="atpMt3Sec">' +
+        '<div class="atp-secHead"><span>' + icon('sparkle') + ' YourMT3+ 本地服务</span><span class="atp-dim" id="atpMt3Status">未检测</span></div>' +
+        '<div class="atp-bar">' +
+          '<span class="atp-dim">服务</span>' +
+          '<input type="url" id="atpMt3Url" class="atp-url" value="' + DEFAULT_MT3_URL + '" title="YourMT3+ 本地 Python 服务地址；运行 server/ai/mt3/service.py 后点检测">' +
+          '<button class="btn sm" id="atpMt3Check">检测</button>' +
+          '<button class="btn sm" id="atpMt3Load">加载模型</button>' +
+          '<button class="btn sm" id="atpMt3Unload">卸载模型</button>' +
+        '</div>' +
+        '<div class="atp-bar">' +
+          '<button class="btn acc" id="atpMt3Run" disabled>' + icon('sparkle') + ' 用 YourMT3+ 识别</button>' +
+          '<button class="btn sm" id="atpMt3Stop" disabled>取消</button>' +
+          '<label title="preserve=保留模型程序轨；conservative=仅合并强证据碎片；automatic=自动吸收碎片并去除可追溯的重复音">轨道整理 <select id="atpMt3TrackPolicy"><option value="automatic" selected>自动整理</option><option value="conservative">保守合并</option><option value="preserve">保留原始</option></select></label>' +
+          '<label title="先调用现有 Demucs 分离服务（默认 8787）分成 vocals/drums/bass/other，再分别用 YourMT3+ 识别；服务收到 stem 提示后强制每个 stem 单轨，不再按 Program 拆轨。other 用主音色单轨；长任务每个 batch 保存断点，中断后重新识别同一 stem 可续跑。分离服务不可用时回退直接多轨识别。"><input type="checkbox" id="atpMt3StemFirst" checked> 先分轨再识别</label>' +
+          '<label title="默认开启：other stem 通常仍含钢琴/吉他/弦乐/管乐等多种乐器，保留 MT3 的多条 Program 轨道（自动轨道整理仍会合并小碎片），不再强行压成一条；Bass/Vocals/Drums 仍强制单轨。关闭则 other 也强制单轨（旧行为，可能合并真实乐器）。"><input type="checkbox" id="atpMt3OtherMulti" checked> other 保留多轨</label>' +
+          '<label title="推荐开启：按 stem 过滤串音/不匹配乐器（如 Bass stem 里的 Electric Piano），other 多轨时去掉少于 10 音的碎片轨并去除跨 Program 重复音；被过滤的音符来源仍保留在 Event IR 的 trackOrganization 诊断中。关闭则保留模型原始 Program 输出（更杂乱）。"><input type="checkbox" id="atpMt3Strict" checked> 严格整理</label>' +
+        '</div>' +
+        '<div class="atp-dim" id="atpMt3AudioInfo" style="margin-top:4px">未载入音频</div>' +
+        '<div class="atp-dim" id="atpMt3Hint" style="margin-top:4px">首次加载约 30 秒；3 秒音频约 4 秒。识别结果是 MIDI program 轨道（不是 Demucs 四轨 stem 分离结果）；长音频按约 2.048 秒窗口分段推理。</div>' +
+      '</div>' +
       '<div class="atp-sec" id="atpResSec" hidden>' +
         '<div class="atp-secHead"><span>' + icon('note') + ' 识别结果</span><span class="atp-dim" id="atpStat"></span></div>' +
         '<div class="atp-rollBar">' +
@@ -215,6 +242,7 @@ function buildDom(){
     'atpParamSec','atpPipeMode','atpLongSepWrap','atpLongSep','atpBackend','atpBackendDesc','atpChunk','atpSens','atpScope','atpModelInfo','atpRun','atpStop','atpProg','atpProgT',
     'atpSepUrl','atpSepCheck','atpSepStatus','atpStemBox','atpStemRun','atpStemHint','atpResSec','atpStat','atpBpm','atpConf','atpConfV','atpMinDur','atpLo','atpHi','atpClean','atpResetFilter','atpRoll','atpZoomFitRoll','atpTransDown','atpTransUp','atpUndo','atpNoteDel','atpPlayNotes',
     'atpImpSec','atpRole','atpMode','atpGrid','atpStrength','atpStrengthV','atpApplyBpm','atpImpInfo','atpTargetMode','atpTargetTrack','atpTargetWrap','atpDetectBpm',
+    'atpMt3Sec','atpMt3Url','atpMt3Check','atpMt3Status','atpMt3Load','atpMt3Unload','atpMt3Run','atpMt3Stop','atpMt3Hint','atpMt3TrackPolicy','atpMt3AudioInfo','atpMt3StemFirst','atpMt3OtherMulti','atpMt3Strict',
     'atpStatus','atpClose','atpImport'];
   for (const id of ids) S.els[id] = root.querySelector('#' + id);
   /* 音域下拉选项是动态生成的（省 markup 体积） */
@@ -301,11 +329,24 @@ function wire(){
   E.atpDetectBpm.onclick = () => detectBpm();
   E.atpSepCheck.onclick = () => checkSepService(true);
   E.atpSepUrl.onchange = () => { S.sep = null; try { localStorage.setItem('mpSepUrl', E.atpSepUrl.value.trim()) } catch (e) {} };
-  E.atpStemRun.onclick = () => runTranscribe({ reuseStems: true });
+  E.atpStemRun.onclick = () => runTranscribe({ reuseStems: true, mt3Stem: !!(S && S._mt3StemMode) });
   E.atpLongSep.onchange = () => { try { localStorage.setItem('mpLongSep', E.atpLongSep.checked ? '1' : '0') } catch (e) {} };
   try {
     const u = localStorage.getItem('mpSepUrl');
     if (u) E.atpSepUrl.value = u;
+    const mu = localStorage.getItem('mpMt3Url');
+    if (mu) {
+      E.atpMt3Url.value = mu;
+      S.mt3.url = normalizeMt3Url(mu);
+    }
+    const mp = localStorage.getItem('mpMt3TrackPolicy');
+    if (mp && /^(preserve|conservative|automatic)$/.test(mp) && E.atpMt3TrackPolicy) E.atpMt3TrackPolicy.value = mp;
+    const sf = localStorage.getItem('mpMt3StemFirst');
+    if (sf !== null && E.atpMt3StemFirst) E.atpMt3StemFirst.checked = sf !== '0';
+    const om = localStorage.getItem('mpMt3OtherMulti');
+    if (om !== null && E.atpMt3OtherMulti) E.atpMt3OtherMulti.checked = om !== '0';
+    const st = localStorage.getItem('mpMt3Strict');
+    if (st !== null && E.atpMt3Strict) E.atpMt3Strict.checked = st !== '0';
     const ls = localStorage.getItem('mpLongSep');
     if (ls === '0') E.atpLongSep.checked = false;
     const m = localStorage.getItem('mpPipeMode');
@@ -314,6 +355,16 @@ function wire(){
   E.atpStrength.oninput = () => { S.quantize.strength = clamp(+E.atpStrength.value / 100, 0, 1); E.atpStrengthV.textContent = Math.round(S.quantize.strength * 100) + '%'; updateResultUI(); };
   E.atpApplyBpm.onchange = () => { S.quantize.applyBpm = !!E.atpApplyBpm.checked; updateResultUI(); };
   E.atpImport.onclick = () => doImport();
+  E.atpMt3Check.onclick = () => probeMt3(true);
+  E.atpMt3Load.onclick = () => loadMt3();
+  E.atpMt3Unload.onclick = () => unloadMt3();
+  E.atpMt3Run.onclick = () => runMt3();
+  E.atpMt3Stop.onclick = () => stopMt3();
+  E.atpMt3Url.onchange = () => changeMt3Url();
+  if (E.atpMt3TrackPolicy) E.atpMt3TrackPolicy.onchange = () => { try { localStorage.setItem('mpMt3TrackPolicy', E.atpMt3TrackPolicy.value) } catch (e) {} };
+  if (E.atpMt3StemFirst) E.atpMt3StemFirst.onchange = () => { try { localStorage.setItem('mpMt3StemFirst', E.atpMt3StemFirst.checked ? '1' : '0') } catch (e) {} };
+  if (E.atpMt3OtherMulti) E.atpMt3OtherMulti.onchange = () => { try { localStorage.setItem('mpMt3OtherMulti', E.atpMt3OtherMulti.checked ? '1' : '0') } catch (e) {} };
+  if (E.atpMt3Strict) E.atpMt3Strict.onchange = () => { try { localStorage.setItem('mpMt3Strict', E.atpMt3Strict.checked ? '1' : '0') } catch (e) {} };
   bindWave();
   bindRoll();
 }
@@ -341,6 +392,117 @@ function setInfo(html, isErr){
   const el = S.els.atpInfo;
   el.className = 'atp-info' + (isErr ? ' err' : '');
   el.innerHTML = html;
+}
+const BP_CP_PREFIX = 'mpAtpCpV1:';
+function basicPitchResumeOptions(){
+  const E = S && S.els ? S.els : {};
+  const sens = SENS_PRESET[E.atpSens && E.atpSens.value] || SENS_PRESET.denoise;
+  return Object.assign({ chunkSec: +(E.atpChunk && E.atpChunk.value) || 6, contextSec: 0.5 }, sens);
+}
+function sampleFingerprint(samples){
+  try {
+    let h = 2166136261 >>> 0;
+    const n = samples ? samples.length : 0;
+    const step = Math.max(1, Math.floor(n / 20000));
+    for (let i = 0; i < n; i += step) {
+      h ^= (Math.round((+samples[i] || 0) * 32767) & 0xffff);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(16);
+  } catch (e) { return '0'; }
+}
+function basicPitchCheckpointKey(opts){
+  if (!S || !S.decoded) return '';
+  const o = opts || basicPitchResumeOptions();
+  const f = S.sourceFile || {};
+  const df = S.decoded.file || {};
+  const d = S.decoded;
+  return BP_CP_PREFIX + [
+    S.backendId || '', f.name || df.name || '', (f.size != null ? f.size : (df.size || 0)),
+    f.lastModified || 0, (+d.duration || 0).toFixed(3), sampleFingerprint(d.samples),
+    o.chunkSec, o.contextSec, o.onsetThresh, o.frameThresh, o.minNoteFrames
+  ].join(':');
+}
+function readBasicPitchCheckpoint(opts){
+  try {
+    const key = basicPitchCheckpointKey(opts || basicPitchResumeOptions());
+    if (!key) return null;
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const cp = JSON.parse(raw);
+    if (!cp || cp.v !== 1 || !cp.ir || !(cp.doneSec > 0.01)) return null;
+    const chk = validateIR(cp.ir);
+    if (!chk.ok) return null;
+    return cp;
+  } catch (e) { return null; }
+}
+function writeBasicPitchCheckpoint(cp, opts){
+  try {
+    const key = basicPitchCheckpointKey(opts || basicPitchResumeOptions());
+    if (!key) return;
+    const payload = Object.assign({ v: 1, key }, cp, { savedAt: Date.now() });
+    const text = JSON.stringify(payload);
+    if (text.length > 4.5 * 1024 * 1024) return;
+    localStorage.setItem(key, text);
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(BP_CP_PREFIX) === 0) keys.push(k);
+    }
+    if (keys.length > 6) {
+      keys.map(k => { let tm = 0; try { tm = JSON.parse(localStorage.getItem(k) || '{}').savedAt || 0; } catch (e) {} return [k, tm]; })
+        .sort((a, b) => a[1] - b[1]).slice(0, keys.length - 6)
+        .forEach(([k]) => { try { localStorage.removeItem(k); } catch (e) {} });
+    }
+  } catch (e) { try { console.warn('[atp checkpoint] save failed', e); } catch (_) {} }
+}
+function clearBasicPitchCheckpoint(opts){
+  try {
+    const key = basicPitchCheckpointKey(opts || basicPitchResumeOptions());
+    if (key) localStorage.removeItem(key);
+  } catch (e) {}
+}
+function mergeBasicPitchIR(base, add, cutoffSec, fullDuration){
+  const b = base || { version: 2, tracks: [], warnings: [], source: {} };
+  const baseTracks = (b.tracks || []).map(tr => Object.assign({}, tr, { events: (tr.events || []).slice() }));
+  const addTracks = (add && add.tracks) || [];
+  const seen = new Set();
+  baseTracks.forEach(tr => (tr.events || []).forEach(e => seen.add([e.pitch, (+e.onset).toFixed(3), (+e.offset).toFixed(3)].join('|'))));
+  const extras = [];
+  addTracks.forEach(tr => (tr.events || []).forEach(e => {
+    if (+e.onset < cutoffSec - 0.001) return;
+    const k = [e.pitch, (+e.onset).toFixed(3), (+e.offset).toFixed(3)].join('|');
+    if (seen.has(k)) return;
+    seen.add(k);
+    extras.push(e);
+  }));
+  if (!baseTracks.length && addTracks.length) baseTracks.push(Object.assign({}, addTracks[0], { events: [] }));
+  const host = baseTracks[0];
+  if (!host) return add || b;
+  host.events = host.events.concat(extras).sort((x, y) => (+x.onset - +y.onset) || (+x.pitch - +y.pitch) || (+x.offset - +y.offset));
+  const out = Object.assign({}, b, {
+    duration: Math.max(+fullDuration || 0, +b.duration || 0, +((add && add.duration) || 0)),
+    tracks: baseTracks,
+    warnings: Array.from(new Set([].concat(b.warnings || [], (add && add.warnings) || []))),
+    source: Object.assign({}, b.source || {}, { resumed: true })
+  });
+  if (!out.timeMap && add && add.timeMap) out.timeMap = add.timeMap;
+  return out;
+}
+function restoreBasicPitchCheckpoint(){
+  if (!S || !S.decoded || S.backendId !== 'basicpitch') return null;
+  const opts = basicPitchResumeOptions();
+  const cp = readBasicPitchCheckpoint(opts);
+  if (!cp || !cp.ir) return null;
+  S.ir = cp.ir;
+  S.els.atpResSec.hidden = false;
+  S.els.atpImpSec.hidden = false;
+  S.els.atpImport.disabled = false;
+  if (!S.roll) S.roll = { a: 0, b: S.decoded.duration, lo: 48, hi: 72 };
+  S.roll.a = 0; S.roll.b = S.decoded.duration;
+  fitRollView();
+  applyFilters();
+  return cp;
 }
 async function loadFile(file){
   if (!S) return;
@@ -385,9 +547,17 @@ async function loadFile(file){
     S.els.atpImpSec.hidden = true;
     S.els.atpStemRun.hidden = true;
     S.els.atpImport.disabled = true;
+    updateMt3Buttons();
+    updateMt3AudioInfo();
     updateSelUI();
     drawWave();
-    setStatus('已载入音频，点「开始识别」');
+    const restored = restoreBasicPitchCheckpoint();
+    if (restored) {
+      const pct = Math.max(0, Math.min(100, Math.round(100 * restored.doneSec / Math.max(0.001, dec.duration))));
+      setStatus('已恢复上次 Basic Pitch 进度 ' + pct + '%（' + restored.doneSec.toFixed(1) + 's / ' + dec.duration.toFixed(1) + 's）；点「开始识别」从断点继续，或选择新文件重新开始');
+    } else {
+      setStatus('已载入音频，点「开始识别」');
+    }
   } catch (e){
     S.decoded = null;
     setInfo(esc(friendlyMessage(e)), true);
@@ -687,7 +857,10 @@ async function runTranscribe(o){
   if (!S || !S.decoded || S.running) return;
   const E = S.els;
   const reuse = !!(o.reuseStems && S.stems.length);
-  let mode = reuse ? 'separate' : (E.atpPipeMode.value || 'auto');
+  const mt3Stem = !!(o && o.mt3Stem);
+  const bpOpts = basicPitchResumeOptions();
+  let resumeBase = null, resumeOffset = 0;
+  let mode = reuse ? 'separate' : (mt3Stem ? 'separate' : (E.atpPipeMode.value || 'auto'));
   /* 长曲默认走分离（更干净）；取消「长曲也分离」= 快速直接识别 */
   if (!reuse && mode === 'auto' && S.decoded.duration > 120 && E.atpLongSep && !E.atpLongSep.checked) mode = 'direct';
   stopAudio(); stopNotePlay();
@@ -702,7 +875,15 @@ async function runTranscribe(o){
     setStatus('长曲分离（' + fmtTime(S.decoded.duration) + '）在 CPU 上预计 ' + lo + '–' + hi + ' 分钟；可随时点「停止」，或改用「直接识别」');
   }
   try {
-    const backend = await ensureBackend();
+    const backend = mt3Stem ? null : await ensureBackend();
+    if (mt3Stem) {
+      if (!S.mt3 || !S.mt3.loaded) throw new Error('请先加载 YourMT3+ 模型（点“加载模型”）');
+      S.mt3.running = true;
+      S.mt3.cancelRequested = false;
+      S.mt3.task = null;
+      S._stemPipeline = true;
+      updateMt3Buttons();
+    }
     /* 分离按整段文件处理（stem 是整个文件的时间轴），选区只对直接识别有意义 */
     let region = null;
     if (!reuse && mode === 'direct' && E.atpScope.value === 'sel' && S.sel){
@@ -720,16 +901,36 @@ async function runTranscribe(o){
       });
     }
     if (!decoded.samples.length) throw new Error('选中的片段太短，无法识别');
+    const fullDuration = S.decoded.duration;
+    /* Basic Pitch 直接识别支持断点续跑：只重跑上次 partial 之后的音频，取出尚未包含的尾部；
+       结果按绝对时间合并。其它后端/分离/选区不启用此缓存。 */
+    if (mode === 'direct' && !reuse && !mt3Stem && !region && S.backendId === 'basicpitch') {
+      const cp = readBasicPitchCheckpoint(bpOpts);
+      if (cp && cp.doneSec > 0.01 && cp.doneSec < fullDuration - 0.05) {
+        const a = Math.floor(cp.doneSec * 22050);
+        if (a > 0 && a < decoded.samples.length) {
+          resumeBase = cp;
+          resumeOffset = cp.doneSec;
+          S.ir = cp.ir;
+          decoded = Object.assign({}, decoded, {
+            samples: decoded.samples.slice(a),
+            duration: (decoded.samples.length - a) / 22050
+          });
+        }
+      }
+    }
     /* 重新分离时总是请求全部 stem（服务端本来就要算四路）；复用已分离结果或已有 stem 时按勾选裁剪。
        之前完全忽略勾选 → 勾了贝斯/其他也只转人声。 */
     const picked = selectedStemIds();
-    if (reuse && !picked.length){
+    if (reuse && !picked.length && !mt3Stem){
       setStatus('请先勾选至少一个 stem');
       S.running = false;
       E.atpRun.disabled = false; E.atpStop.disabled = true;
       return;
     }
-    const stemIds = (S.stems && S.stems.length) ? picked : null;
+    const stemIds = mt3Stem
+      ? ((reuse && picked.length) ? picked : ['vocals','drums','bass','other'])
+      : ((S.stems && S.stems.length) ? picked : null);
     const timeMap = S.timeMap
       ? { bpm: S.timeMap.bpm, beats: S.timeMap.beats || [], meterN: 4, meterD: 4, source: 'detected' }
       : { bpm: S.bpm, beats: [], meterN: 4, meterD: 4, source: 'manual' };
@@ -738,6 +939,8 @@ async function runTranscribe(o){
       decoded,
       separation: mode === 'direct' ? null : sepService(),
       backend,
+      stemBackend: mt3Stem ? makeMt3StemBackend() : undefined,
+      stemMeta: mt3Stem ? makeMt3StemMeta : undefined,
       stemIds: stemIds || undefined,
       roles: S.roles,
       chunkSec: +E.atpChunk.value || 6,
@@ -748,10 +951,41 @@ async function runTranscribe(o){
       reuseStems: reuse ? S.stems : null,
       getFile: mode === 'direct' ? null : prepareUploadFile,
       shouldCancel: () => !S || S.cancelRequested,
-      onStage: info => { if (S) setRunProgress(info.pct, info.label) },
-      onPartial: (ir, info) => onPartialIR(ir, info)
+      onStage: info => {
+        if (!S) return;
+        let pct = info.pct;
+        if (resumeOffset > 0 && fullDuration > 0) {
+          const base = Math.min(1, resumeOffset / fullDuration);
+          pct = base + Math.max(0, Math.min(1, pct)) * (1 - base);
+        }
+        setRunProgress(pct, (resumeOffset > 0 ? '续跑 · ' : '') + (info.label || ''));
+      },
+      onPartial: (ir, info) => {
+        if (!S) return;
+        const relDone = info && info.doneSec != null ? +info.doneSec : null;
+        let cumulative = ir;
+        if (resumeBase) cumulative = mergeBasicPitchIR(resumeBase.ir, shiftIRTimes(ir, resumeOffset), resumeOffset, fullDuration);
+        const doneSec = (resumeBase ? resumeBase.doneSec : 0) + (relDone != null ? relDone : 0);
+        if (relDone != null && mode === 'direct' && !mt3Stem && S.backendId === 'basicpitch' && !region) {
+          writeBasicPitchCheckpoint({
+            doneSec: Math.max(0, Math.min(fullDuration, doneSec)),
+            duration: fullDuration,
+            name: S.sourceFile && S.sourceFile.name ? S.sourceFile.name : '',
+            ir: cumulative
+          }, bpOpts);
+        }
+        onPartialIR(cumulative, info);
+      }
     });
     if (!S) return;
+    if (mt3Stem) {
+      const chk = validateIR(res.ir);
+      if (!chk.ok) throw new Error('YourMT3+ 分轨结果 Event IR v2 校验失败：' + (chk.errors || []).slice(0, 4).join('；'));
+    }
+    if (resumeBase) {
+      res.ir = mergeBasicPitchIR(resumeBase.ir, shiftIRTimes(res.ir, resumeOffset), resumeOffset, fullDuration);
+    }
+    if (mode === 'direct' && !mt3Stem && S.backendId === 'basicpitch' && !region) clearBasicPitchCheckpoint(bpOpts);
     S.ir = res.ir;
     S.undo = [];
     S.selNote = null;
@@ -780,6 +1014,7 @@ async function runTranscribe(o){
     const st = irStats(res.ir);
     const drumOnly = irIsDrumOnly(res.ir);
     const unit = drumOnly ? '鼓点' : '音';
+    S._mt3StemMode = mt3Stem;
     const elapsed = (performance.now() - t0) / 1000;
     const tm = res.timings || {};
     const parts = [];
@@ -794,7 +1029,8 @@ async function runTranscribe(o){
       setStatus('没有识别到音符：可换更清晰的片段、切换引擎或放宽过滤', 'err');
       toast('没有识别到音符', 'err');
     } else {
-      setStatus('识别完成：' + st.notes + ' 个' + unit + ' / ' + res.ir.tracks.length + ' 轨（' + (RUN_MODE_LABEL[res.mode] || res.mode) + '）' + (warn ? ' · ' + warn : ''), 'ok');
+      const modeLabel = mt3Stem ? 'YourMT3+ 分轨优先 · 已知 stem 单轨 / other 可多轨' : (RUN_MODE_LABEL[res.mode] || res.mode);
+      setStatus('识别完成：' + st.notes + ' 个' + unit + ' / ' + res.ir.tracks.length + ' 轨（' + modeLabel + '）' + (warn ? ' · ' + warn : ''), 'ok');
       toast('识别完成：' + st.notes + ' 个' + unit + ' · ' + res.ir.tracks.length + ' 轨', 'ok', 'music');
     }
   } catch (e){
@@ -820,16 +1056,443 @@ async function runTranscribe(o){
       E.atpRun.disabled = false;
       E.atpStop.disabled = true;
       E.atpStemRun.disabled = !(S.stems && S.stems.length);
+      if (mt3Stem) {
+        S._stemPipeline = false;
+        if (S.mt3) { S.mt3.running = false; S.mt3.cancelRequested = false; S.mt3.task = null; }
+        updateMt3Buttons();
+      }
     }
   }
 }
 function stopTranscribe(){
-  if (!S || !S.running) return;
+  if (!S) return;
+  if (S.mt3 && S.mt3.running) { stopMt3(); return; }
+  if (!S.running) return;
   S.cancelRequested = true;
   try { if (S.backend) S.backend.cancel() } catch (e) {}
   try { if (S.sep) S.sep.cancel() } catch (e) {}
   setStatus('正在停止…');
   setRunProgress(S.progress.pct, '正在停止…');
+}
+/* =========================================================================
+   YourMT3+ 本地 HTTP 服务（复用现有 AI Engine Manager / Mt3Adapter 协议）
+   ========================================================================= */
+function normalizeMt3Url(raw){
+  return String(raw || DEFAULT_MT3_URL).trim().replace(/\/+$/, '') || DEFAULT_MT3_URL;
+}
+function setMt3Status(text, kind){
+  if (!S || !S.els || !S.els.atpMt3Status) return;
+  const el = S.els.atpMt3Status;
+  el.textContent = text || '';
+  el.title = text || '';
+  el.style.color = kind === 'err' ? 'var(--bad)' : (kind === 'ok' ? 'var(--good)' : '');
+}
+function updateMt3Buttons(){
+  if (!S || !S.els || !S.els.atpMt3Load) return;
+  const m = S.mt3, E = S.els;
+  const busy = !!(S.running || m.running || m.loading);
+  const offline = !!(m.probe && m.probe.available === false);
+  E.atpMt3Check.disabled = busy;
+  E.atpMt3Url.disabled = busy;
+  E.atpMt3Load.disabled = busy || m.loaded || offline;
+  E.atpMt3Unload.disabled = busy || !m.loaded || offline;
+  E.atpMt3Run.disabled = busy || !S.decoded || !m.loaded || !(S.decoded.samples && S.decoded.samples.length);
+  E.atpMt3Stop.disabled = !m.running;
+  if (E.atpMt3TrackPolicy) E.atpMt3TrackPolicy.disabled = busy;
+  if (E.atpMt3StemFirst) E.atpMt3StemFirst.disabled = busy;
+  if (E.atpMt3OtherMulti) E.atpMt3OtherMulti.disabled = busy;
+  if (E.atpMt3Strict) E.atpMt3Strict.disabled = busy;
+}
+function updateMt3AudioInfo(region){
+  if (!S || !S.els || !S.els.atpMt3AudioInfo) return;
+  const d = S.decoded;
+  if (!d) { S.els.atpMt3AudioInfo.textContent = '未载入音频'; return; }
+  let dur = d.duration;
+  if (region && region.end > region.start) dur = region.end - region.start;
+  const segs = Math.max(1, Math.ceil(dur * 16000 / 32767));
+  let tail = ' · 实际分段数见任务进度';
+  if (dur > 60) tail += ' · 长任务按 batch 保存断点，中断/重开后重试可从已完成分段续跑';
+  S.els.atpMt3AudioInfo.textContent = '音频 ' + dur.toFixed(2) + 's · 预计 ' + segs + ' 个 2.048s 模型窗口（16kHz）' + (region ? '（仅选区）' : '') + tail;
+}
+function changeMt3Url(){
+  if (!S) return;
+  const m = S.mt3;
+  const url = normalizeMt3Url(S.els.atpMt3Url.value);
+  if (m.running || m.loading) {
+    S.els.atpMt3Url.value = m.url;
+    setMt3Status('任务进行中，不能切换服务地址', 'err');
+    return;
+  }
+  m.url = url;
+  S.els.atpMt3Url.value = url;
+  try { localStorage.setItem('mpMt3Url', url); } catch (e) {}
+  if (m.unsub) { for (const off of m.unsub) { try { off(); } catch (e) {} } m.unsub = []; }
+  m.manager = null; m.adapter = null; m.loaded = false; m.loading = false; m.probe = null; m.modelVersion = '';
+  setMt3Status('未检测');
+  if (S.els.atpMt3Hint) S.els.atpMt3Hint.textContent = '已切换服务地址；点“检测”确认服务在线。';
+  updateMt3Buttons();
+}
+function ensureMt3Manager(){
+  if (!S) return null;
+  const m = S.mt3;
+  const inputUrl = (S.els.atpMt3Url && S.els.atpMt3Url.value) || m.url || DEFAULT_MT3_URL;
+  const url = normalizeMt3Url(inputUrl);
+  if (m.manager && m.url === url) return m;
+  if (m.unsub) { for (const off of m.unsub) { try { off(); } catch (e) {} } m.unsub = []; }
+  m.url = url;
+  if (S.els.atpMt3Url) S.els.atpMt3Url.value = url;
+  const manager = new AiEngineManager({ maxLoaded: 1, maxMemoryMB: 4096, autoLoad: false });
+  const adapter = new Mt3Adapter({ baseUrl: url, pollMs: 300 });
+  manager.register(Object.assign({}, MT3_ENGINE_SPEC, { create: () => adapter }));
+  m.manager = manager;
+  m.adapter = adapter;
+  m.loaded = false;
+  m.probe = null;
+  m.modelVersion = '';
+  m.unsub.push(manager.on('task.progress', ev => {
+    if (!S || S.mt3 !== m || ev.engineId !== 'mt3' || !m.running) return;
+    setRunProgress(ev.progress, ev.label || 'YourMT3+ 识别中');
+  }));
+  m.unsub.push(manager.on('task.finished', ev => {
+    if (!S || S.mt3 !== m || ev.engineId !== 'mt3') return;
+    updateMt3Buttons();
+  }));
+  return m;
+}
+async function probeMt3(force){
+  if (!S) return null;
+  const m = ensureMt3Manager();
+  if (!m) return null;
+  if (m.running || m.loading) return m.probe;
+  setMt3Status('检测中…');
+  let info = null;
+  try {
+    info = await m.manager.probe('mt3');
+  } catch (e) {
+    info = { available: false, error: (e && e.message) || String(e), code: e && e.code };
+  }
+  if (!S || S.mt3 !== m) return info;
+  m.probe = info || { available: false, error: 'no response' };
+  m.loaded = !!(m.probe.available && m.probe.modelLoaded);
+  if (m.probe.modelVersion) m.modelVersion = m.probe.modelVersion;
+  updateMt3Buttons();
+  if (!m.probe.available) {
+    setMt3Status('未连接：' + String(m.probe.error || '请启动本地服务').slice(0, 90), 'err');
+    S.els.atpMt3Hint.textContent = '服务未启动或地址不对。请运行 server/ai/mt3/service.py，再点“检测”。';
+  } else if (m.loaded) {
+    setMt3Status('在线 · 模型已加载 · CPU' + (m.modelVersion ? ' · ' + String(m.modelVersion).slice(0, 8) : ''), 'ok');
+    S.els.atpMt3Hint.textContent = '模型已加载。选择音频后点“用 YourMT3+ 识别”。';
+  } else if (m.probe.loading) {
+    setMt3Status('在线 · 模型加载中…', 'ok');
+    S.els.atpMt3Hint.textContent = '服务端正在加载模型，请稍候。';
+  } else {
+    setMt3Status('在线 · 模型未加载', 'ok');
+    S.els.atpMt3Hint.textContent = '模型尚未加载；点“加载模型”（首次约 30 秒，加载前会检查可用内存）。';
+  }
+  return m.probe;
+}
+async function loadMt3(){
+  if (!S || S.running || S.mt3.loading) return;
+  const m = ensureMt3Manager();
+  const E = S.els;
+  const info = await probeMt3(true);
+  if (!info || !info.available) { toast('YourMT3+ 服务未连接', 'err'); return; }
+  if (m.loaded) { setMt3Status('在线 · 模型已加载 · CPU', 'ok'); return; }
+  if (m.probe && m.probe.loading) { setMt3Status('服务端正在加载模型，请稍候', 'ok'); return; }
+  // Reset a stale manager entry if the service was restarted and now reports unloaded.
+  try {
+    if (m.manager.has('mt3') && m.manager.getStatus('mt3').loaded) await m.manager.unload('mt3');
+  } catch (e) {}
+  m.loading = true;
+  E.atpRun.disabled = true;
+  updateMt3Buttons();
+  setMt3Status('加载模型中（首次约 30 秒，等待内存检查）…');
+  try {
+    const lr = await m.manager.load('mt3');
+    m.loaded = true;
+    m.modelVersion = (lr && lr.modelVersion) || m.modelVersion || '';
+    try { m.probe = await m.manager.probe('mt3'); } catch (e) {}
+    setMt3Status('在线 · 模型已加载 · CPU' + (m.modelVersion ? ' · ' + String(m.modelVersion).slice(0, 8) : ''), 'ok');
+    if (S.els.atpMt3Hint) S.els.atpMt3Hint.textContent = '模型已加载。选择音频后点“用 YourMT3+ 识别”。';
+    toast('YourMT3+ 模型已加载', 'ok', 'check');
+  } catch (e) {
+    m.loaded = false;
+    let msg = (e && e.message) || String(e);
+    msg = msg.replace(/^模型加载失败：/, '');
+    setMt3Status('模型加载失败：' + msg, 'err');
+    if (S.els.atpMt3Hint) S.els.atpMt3Hint.textContent = msg;
+    toast('YourMT3+ 模型加载失败', 'err');
+    try { console.error('[mt3 load]', e); } catch (_) {}
+  } finally {
+    m.loading = false;
+    if (S) E.atpRun.disabled = !!S.running;
+    updateMt3Buttons();
+  }
+}
+async function unloadMt3(){
+  if (!S || S.running || S.mt3.loading) return;
+  const m = ensureMt3Manager();
+  const E = S.els;
+  const info = await probeMt3(true);
+  if (!info || !info.available) { toast('YourMT3+ 服务未连接', 'err'); return; }
+  if (!m.loaded) { setMt3Status('模型未加载', 'ok'); return; }
+  m.loading = true;
+  E.atpRun.disabled = true;
+  updateMt3Buttons();
+  setMt3Status('卸载模型中…');
+  try {
+    try { await m.manager.unload('mt3'); } catch (e) {}
+    let after = null;
+    try { after = await m.manager.probe('mt3'); } catch (e) {}
+    if (!S || S.mt3 !== m) return;
+    m.probe = after || m.probe;
+    m.loaded = !!(after && after.available && after.modelLoaded);
+    if (m.loaded) {
+      setMt3Status('卸载失败：服务仍报告模型已加载（可能有任务执行中）', 'err');
+      toast('YourMT3+ 模型卸载失败', 'err');
+    } else if (after && after.available === false) {
+      setMt3Status('服务离线', 'err');
+    } else {
+      m.modelVersion = '';
+      setMt3Status('在线 · 模型未加载（系统内存可能不会立即全部归还）', 'ok');
+      toast('YourMT3+ 模型已卸载', 'ok', 'check');
+    }
+  } finally {
+    m.loading = false;
+    if (S) E.atpRun.disabled = !!S.running;
+    updateMt3Buttons();
+  }
+}
+function stopMt3(){
+  if (!S || !S.mt3 || !S.mt3.running) return;
+  const m = S.mt3;
+  if (S._stemPipeline) {
+    S.cancelRequested = true;
+    setMt3Status('已请求取消分轨识别…');
+    setStatus('正在停止分轨识别…');
+    setRunProgress(S.progress.pct, '已请求取消');
+    try { if (S.sep) S.sep.cancel(); } catch (e) {}
+    try { if (m.task) m.task.cancel(); } catch (e) {}
+    return;
+  }
+  setMt3Status('已请求取消（运行中的推理需等待服务端当前推理结束）');
+  if (S.els.atpMt3Hint) S.els.atpMt3Hint.textContent = '已请求取消：排队任务立即取消；运行中的长音频会在当前分段批次结束后停止并丢弃结果（最迟一个批次，约 8 个窗口）。';
+  setStatus('已请求取消 YourMT3+ 任务…');
+  setRunProgress(S.progress.pct, '已请求取消');
+  if (S.els.atpMt3Stop) S.els.atpMt3Stop.disabled = true;
+  try { if (m.task) m.task.cancel(); } catch (e) {}
+}
+function shiftIRTimes(ir, offset){
+  if (!offset) return ir;
+  const tracks = (ir.tracks || []).map(t => Object.assign({}, t, {
+    events: (t.events || []).map(e => Object.assign({}, e, { onset: e.onset + offset, offset: e.offset + offset }))
+  }));
+  return Object.assign({}, ir, {
+    tracks,
+    duration: Math.max(0, +ir.duration || 0) + offset,
+    source: Object.assign({}, ir.source || {}, { regionStart: offset })
+  });
+}
+function applyMt3IR(ir, info){
+  if (!S || !ir) return;
+  const E = S.els;
+  S.ir = ir;
+  S.undo = [];
+  S.selNote = null;
+  S.perStem = [];
+  S.warnings = Array.isArray(ir.warnings) ? ir.warnings.slice() : [];
+  S.timings = { mt3Ms: Math.round(((info && info.elapsed) || 0) * 1000) };
+  const tm = ir.timeMap;
+  if (tm && isFinite(tm.bpm) && tm.bpm > 0) { S.bpm = tm.bpm; E.atpBpm.value = tm.bpm; S.timeMap = tm; } else { S.timeMap = null; }
+  const regionStart = (info && info.regionStart) || 0;
+  S.roll = { a: regionStart, b: regionStart + (ir.duration || (S.decoded ? S.decoded.duration : 0)), lo: 48, hi: 72 };
+  // MT3 returns MIDI program tracks, NOT Demucs stems; clear stem UI to avoid mislabeling.
+  S.stems = []; S.stemPick = null; S.roles = {};
+  renderStems();
+  E.atpStemBox.hidden = true;
+  E.atpStemRun.hidden = true;
+  E.atpResSec.hidden = false;
+  E.atpImpSec.hidden = false;
+  fitRollView();
+  refreshTargets();
+  updateTargetUI();
+  const st = irStats(ir);
+  const drumOnly = irIsDrumOnly(ir);
+  const unit = drumOnly ? '鼓点' : '音';
+  setRunProgress(1, 'YourMT3+ 完成 · ' + ir.tracks.length + ' 轨 / ' + st.notes + ' 个' + unit);
+  applyFilters();
+  const warn = (S.warnings || []).slice(0, 2).join('；');
+  if (!st.notes) {
+    setStatus('YourMT3+ 没有识别到音符（可换更清晰的音频或缩短选区）', 'err');
+    toast('没有识别到音符', 'err');
+  } else {
+    setStatus('YourMT3+ 识别完成：' + st.notes + ' 个' + unit + ' / ' + ir.tracks.length + ' 轨 · ' + (((info && info.elapsed) || 0).toFixed(1)) + 's（program 轨道，非 Demucs stem 分离）' + (warn ? ' · ' + warn : ''), 'ok');
+    toast('YourMT3+ 识别完成：' + st.notes + ' 个' + unit, 'ok', 'music');
+  }
+}
+function makeMt3StemBackend(){
+  return async ({ stem, onProgress, shouldCancel }) => {
+    if (!S || !S.mt3 || !S.mt3.loaded) throw new Error('请先加载 YourMT3+ 模型');
+    const m = S.mt3;
+    const d = S.decoded || {};
+    const base = ((d.file && d.file.name) || 'audio').replace(/\.[a-z0-9]+$/i, '');
+    const strictOn = !S.els.atpMt3Strict || !!S.els.atpMt3Strict.checked;
+    const otherMultiOn = !S.els.atpMt3OtherMulti || !!S.els.atpMt3OtherMulti.checked;
+    const taskObj = m.manager.run('mt3', {
+      samples: stem.samples,
+      sampleRate: stem.sampleRate || 22050,
+      filename: base + '.' + stem.id + '.wav',
+      options: {
+        sampleRate: stem.sampleRate || 22050,
+        trackPolicy: (S.els.atpMt3TrackPolicy && S.els.atpMt3TrackPolicy.value) || 'automatic',
+        stem: stem.id,
+        stemMode: (stem.id === 'other' && otherMultiOn) ? 'multi' : 'force',
+        stemFilter: strictOn,
+        minTrackNotes: (stem.id === 'other' && otherMultiOn && strictOn) ? 10 : 0,
+        dedupeCrossTrack: (stem.id === 'other' && otherMultiOn && strictOn)
+      }
+    }, { autoLoad: false });
+    m.task = taskObj;
+    let cancelSent = false;
+    const off = m.manager.on('task.progress', ev => {
+      if (!S || ev.engineId !== 'mt3' || ev.taskId !== taskObj.taskId) return;
+      if (onProgress) onProgress(ev.progress, { label: ev.label || ('识别 stem ' + stem.id) });
+    });
+    const timer = setInterval(() => {
+      if (!cancelSent && shouldCancel && shouldCancel()) {
+        cancelSent = true;
+        try { taskObj.cancel(); } catch (e) {}
+      }
+    }, 200);
+    try {
+      const ir = await taskObj.promise;
+      return ir;
+    } catch (e) {
+      if ((e && e.code === 'cancelled') || (shouldCancel && shouldCancel())) {
+        const ce = new Error('已取消分轨识别');
+        ce.code = 'cancelled';
+        throw ce;
+      }
+      throw e;
+    } finally {
+      clearInterval(timer);
+      try { off(); } catch (e) {}
+      if (m.task === taskObj) m.task = null;
+    }
+  };
+}
+function makeMt3StemMeta(stem, ir){
+  const t = ir && ir.tracks && ir.tracks[0];
+  const meta = STEM_META[stem.id] || {};
+  const multi = !!(ir && ir.tracks && ir.tracks.length > 1);
+  return {
+    name: (meta.label || stem.id) + (!multi && t && t.name ? ' · ' + t.name : ''),
+    instrument: !multi && t ? t.instrument : undefined
+  };
+}
+async function runMt3(){
+  if (!S || !S.decoded || S.running) return;
+  const m = ensureMt3Manager();
+  if (!m) return;
+  const E = S.els;
+  const d = S.decoded;
+  if (!d || !d.samples || !d.samples.length) { setStatus('没有可识别的音频', 'err'); return; }
+  if (m.loading) return;
+  if (!m.loaded) {
+    const info = await probeMt3(true);
+    if (!m.loaded) { setStatus('请先加载 YourMT3+ 模型（点“加载模型”）', 'err'); return; }
+  }
+  /* 分轨优先（默认勾选）：所有时长均允许（长任务按 stem 分别保存断点）；选区仍走直接识别。分离服务不可用时明确回退并在状态栏提示。 */
+  if (E.atpMt3StemFirst && E.atpMt3StemFirst.checked && !(E.atpScope && E.atpScope.value === 'sel' && S.sel)) {
+    let sepReady = false;
+    try {
+      const si = await sepService().health({ timeoutMs: 1500, force: true });
+      sepReady = !!(si && !si.error && si.modelLoaded);
+    } catch (e) { sepReady = false; }
+    const stemCapable = !!(m.probe && m.probe.limits && m.probe.limits.stem_hint_supported === true);
+    if (sepReady && stemCapable) {
+      try {
+        return await runTranscribe({ mt3Stem: true });
+      } catch (e) {
+        if (!S) return;
+        const msg = friendlyMessage ? friendlyMessage(e) : ((e && e.message) || String(e));
+        setStatus('YourMT3+ 分轨识别失败：' + msg, 'err');
+        toast('YourMT3+ 分轨识别失败', 'err');
+        try { console.error('[mt3 stem run]', e); } catch (_) {}
+        return;
+      }
+    }
+    setStatus(sepReady ? '当前 MT3 服务不支持 stem 强制单轨，请重启/更新服务；已回退直接多轨识别' : '分离服务未就绪，已回退直接多轨识别（启动 server/separate 后可先分轨再识别）');
+  }
+  let samples = d.samples;
+  let regionStart = 0;
+  let regionInfo = null;
+  if (E.atpScope && E.atpScope.value === 'sel' && S.sel) {
+    const a = Math.floor(S.sel.start * 22050);
+    const b = Math.max(a + 1, Math.ceil(S.sel.end * 22050));
+    if (b <= a) { setStatus('选中的片段太短，无法识别', 'err'); return; }
+    samples = d.samples.slice(a, b);
+    regionStart = S.sel.start;
+    regionInfo = { start: S.sel.start, end: S.sel.end };
+  }
+  updateMt3AudioInfo(regionInfo);
+  stopAudio(); stopNotePlay();
+  S.running = true;
+  S.cancelRequested = false;
+  m.running = true;
+  m.cancelRequested = false;
+  m.task = null;
+  const t0 = performance.now();
+  resetRunProgress('提交到 YourMT3+ 本地服务…');
+  E.atpRun.disabled = true;
+  E.atpStop.disabled = false;
+  E.atpStemRun.disabled = true;
+  E.atpMt3Stop.disabled = false;
+  E.atpMt3Run.disabled = true;
+  setStatus('正在本地 YourMT3+ 识别（CPU）…');
+  let taskObj = null;
+  try {
+    taskObj = m.manager.run('mt3', {
+      samples,
+      sampleRate: d.sampleRate || 22050,
+      filename: ((d.file && d.file.name) || 'audio').replace(/\.[a-z0-9]+$/i, '') + '.mt3.wav',
+      options: { sampleRate: d.sampleRate || 22050, trackPolicy: (E.atpMt3TrackPolicy && E.atpMt3TrackPolicy.value) || 'automatic' }
+    }, { autoLoad: false });
+    m.task = taskObj;
+    let ir = await taskObj.promise;
+    if (!S) return;
+    if (regionStart > 0) ir = shiftIRTimes(ir, regionStart);
+    const chk = validateIR(ir);
+    if (!chk.ok) throw new Error('YourMT3+ 返回的 Event IR v2 校验失败：' + (chk.errors || []).slice(0, 4).join('；'));
+    applyMt3IR(ir, { elapsed: (performance.now() - t0) / 1000, regionStart });
+  } catch (e) {
+    if (!S) return;
+    if (e && e.code === 'cancelled') {
+      setStatus('已取消 YourMT3+ 识别' + (S.ir ? '（保留已有结果）' : '') + '；若推理已开始，服务端会在当前分段批次结束后停止（分段边界可取消，不返回部分结果）');
+      if (E.atpProgT) E.atpProgT.textContent = '已取消';
+      if (S.ir) { E.atpResSec.hidden = false; E.atpImpSec.hidden = false; applyFilters(); }
+      setMt3Status('在线 · 模型已加载 · CPU');
+      if (S.els.atpMt3Hint) S.els.atpMt3Hint.textContent = '取消已请求；运行中的长音频会在当前分段批次结束后转为 cancelled 并丢弃结果。';
+    } else {
+      const msg = friendlyMessage ? friendlyMessage(e) : ((e && e.message) || String(e));
+      setStatus('YourMT3+ 识别失败：' + msg, 'err');
+      if (E.atpProgT) E.atpProgT.textContent = '失败';
+      toast('YourMT3+ 识别失败', 'err');
+      try { console.error('[mt3 run]', e); } catch (_) {}
+    }
+  } finally {
+    if (S) {
+      S.running = false;
+      S.cancelRequested = false;
+      m.running = false;
+      m.cancelRequested = false;
+      m.task = null;
+      E.atpRun.disabled = false;
+      E.atpStop.disabled = true;
+      E.atpStemRun.disabled = !(S.stems && S.stems.length);
+      updateMt3Buttons();
+    }
+  }
 }
 /* 识别中的中间结果只做轻量绘制：不跑过滤/量化/导入预估（那是 O(n) 的全量拷贝） */
 function onPartialIR(ir, info){
@@ -850,15 +1513,18 @@ function onPartialIR(ir, info){
 /* =========================================================================
    过滤（只影响显示/导入，不删原始事件）
    ========================================================================= */
-function eventPass(e){
+function isDrumTrack(t){
+  return !!(t && (t.kind === 'drum' || t.instrument === 'drums' || t.role === 'drum' || t.sourceRole === 'drums'));
+}
+function eventPass(e, isDrum){
   const f = S.filters;
   return e.confidence >= f.minConfidence
-    && (e.offset - e.onset) >= f.minDuration
+    && (isDrum || (e.offset - e.onset) >= f.minDuration)
     && e.pitch >= f.minPitch && e.pitch <= f.maxPitch;
 }
 function visibleTracks(){
   if (!S.ir) return [];
-  return S.ir.tracks.map(t => ({ id: t.id, name: t.name, events: t.events.filter(eventPass) })).filter(t => t.events.length);
+  return S.ir.tracks.map(t => ({ id: t.id, name: t.name, events: t.events.filter(e => eventPass(e, isDrumTrack(t))) })).filter(t => t.events.length);
 }
 /* 过滤/量化/导入预览都是 O(n) 的全量拷贝：用 rAF 合并滑杆连续输入，避免拖动即掉帧 */
 function applyFilters(){
@@ -1385,7 +2051,7 @@ function updateStemHint(){
   const n = selectedStemIds().length, total = S.stems.length;
   const onlyVocals = total > 1 && n === 1 && selectedStemIds()[0] === 'vocals';
   S.els.atpStemHint.textContent = total
-    ? ('已选 ' + n + '/' + total + ' 个 stem · 每个 stem 生成一条音轨，角色可在右侧改' +
+    ? ('已选 ' + n + '/' + total + ' 个 stem · 每个 stem 生成基础音轨（other 默认保留多轨），角色可在右侧改' +
         (onlyVocals ? ' · 默认只识别人声（最干净）；要鼓组/贝斯/其他请勾选后点「重新识别勾选的 stem」（鼓组会用打击乐专用识别，导入为鼓组轨）' : '') +
         (n === 0 ? '（先勾选，再点「重新识别勾选的 stem」）' : ''))
     : '';
@@ -1420,5 +2086,5 @@ function previewStem(st){
 
 function updateAll(){
   if (!S) return;
-  updateSelUI(); drawWave(); drawRoll(); updateResultUI(); updateRunButton();
+  updateSelUI(); drawWave(); drawRoll(); updateResultUI(); updateRunButton(); updateMt3Buttons(); updateMt3AudioInfo();
 }

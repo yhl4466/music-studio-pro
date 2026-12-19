@@ -24,7 +24,7 @@ const num = (x, fallback) => { const n = Number(x); return isFinite(n) ? n : fal
    unknown 允许存在以保留模型输出里的未知音色，不强行猜成钢琴。 */
 export const INSTRUMENTS = Object.freeze({
   drums: { label: 'Drums / Percussion', kind: 'drum', aliases: ['drum', 'drums', 'drumkit', 'percussion', 'kit'] },
-  piano: { label: 'Piano', kind: 'mel', aliases: ['piano', 'acoustic_grand_piano', 'electric_piano', 'keys', 'keyboard'] },
+  piano: { label: 'Piano', kind: 'mel', aliases: ['piano', 'acoustic_grand_piano', 'electric_piano', 'keys', 'keyboard', 'chromatic_percussion'] },
   guitar: { label: 'Guitar', kind: 'mel', aliases: ['guitar', 'acoustic_guitar', 'electric_guitar', 'clean_guitar', 'distorted_guitar'] },
   bass: { label: 'Bass', kind: 'mel', aliases: ['bass', 'electric_bass', 'bass_guitar', 'synth_bass'] },
   vocals: { label: 'Vocals', kind: 'mel', aliases: ['vocal', 'vocals', 'voice', 'vox', 'singing'] },

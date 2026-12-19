@@ -1,0 +1,3529 @@
+{
+  "version": 2,
+  "duration": 60.069792,
+  "timeUnit": "seconds",
+  "source": {
+    "backend": "yourmt3plus",
+    "backendVersion": "",
+    "model": "yourmt3plus",
+    "modelVersion": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+    "createdAt": "2026-12-18T10:00:50.767Z",
+    "device": "cpu",
+    "sourceRevision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+    "conversion": "midi-to-ir.mjs",
+    "midi": {
+      "type": 1,
+      "ticksPerBeat": 480,
+      "inputTracks": 1,
+      "emptyTracks": 1,
+      "originalTracks": 1
+    },
+    "trackOrganization": {
+      "policy": "automatic",
+      "thresholds": {
+        "max_fragment_notes": 16,
+        "max_fragment_ratio": 0.25,
+        "max_fragment_span_ratio": 0.4,
+        "min_pitch_match": 0.8,
+        "min_containment": 0.8,
+        "dedupe_duplicates": true,
+        "min_duplicate_match": 0.6
+      },
+      "inputTracks": [
+        {
+          "id": "mt3-midi-1-c0-p65",
+          "midiTrack": 1,
+          "name": "Singing Voice",
+          "instrumentHint": "Singing Voice",
+          "program": 65,
+          "channel": 0,
+          "isDrum": false,
+          "noteCount": 148,
+          "onsetSec": 0.410417,
+          "offsetSec": 60.069792,
+          "spanSec": 59.659375,
+          "pitchRange": [
+            45,
+            66
+          ]
+        }
+      ],
+      "outputTracks": [
+        {
+          "id": "mt3-midi-1-c0-p65",
+          "midiTrack": 1,
+          "name": "Singing Voice",
+          "instrumentHint": "Singing Voice",
+          "program": 65,
+          "channel": 0,
+          "isDrum": false,
+          "noteCount": 148,
+          "onsetSec": 0.410417,
+          "offsetSec": 60.069792,
+          "spanSec": 59.659375,
+          "pitchRange": [
+            45,
+            66
+          ]
+        }
+      ],
+      "merges": [],
+      "unmergedCandidates": [],
+      "stats": {
+        "inputTracks": 1,
+        "outputTracks": 1,
+        "mergedTracks": 0,
+        "inputNotes": 148,
+        "outputNotes": 148,
+        "droppedDuplicateNotes": 0
+      },
+      "disclaimer": "Track organization is a traceable heuristic over model program labels; it does not prove real sound-source separation or instrument classification accuracy."
+    }
+  },
+  "timeMap": {
+    "bpm": 120,
+    "meterN": 4,
+    "meterD": 4,
+    "beats": [],
+    "source": "midi",
+    "tempoMap": [
+      {
+        "time": 0,
+        "bpm": 120
+      }
+    ]
+  },
+  "provenance": {
+    "source": "yourmt3plus",
+    "conversion": "midi-to-ir.mjs",
+    "midiType": 1,
+    "trackPolicy": "automatic"
+  },
+  "tracks": [
+    {
+      "id": "mt3-midi-1-c0-p65",
+      "name": "Singing Voice",
+      "instrument": "vocals",
+      "events": [
+        {
+          "type": "note",
+          "onset": 0.410417,
+          "offset": 0.95,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 0,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n0"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 0.960417,
+          "offset": 1.360417,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 1,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n1"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 1.369792,
+          "offset": 1.780208,
+          "pitch": 52,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 2,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n2"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 1.789583,
+          "offset": 2,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 3,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n3"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 2.010417,
+          "offset": 2.389583,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 4,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n4"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 2.510417,
+          "offset": 2.739583,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 5,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n5"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 2.769792,
+          "offset": 2.969792,
+          "pitch": 52,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 6,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n6"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 2.989583,
+          "offset": 3.219792,
+          "pitch": 49,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 7,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n7"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 3.219792,
+          "offset": 3.480208,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 8,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n8"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 3.489583,
+          "offset": 4.510417,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 9,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n9"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 4.710417,
+          "offset": 5.280208,
+          "pitch": 46,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 10,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n10"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 5.280208,
+          "offset": 5.660417,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 11,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n11"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 5.680208,
+          "offset": 6.080208,
+          "pitch": 49,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 12,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n12"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 6.1,
+          "offset": 6.3,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 13,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n13"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 6.3,
+          "offset": 6.689583,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 14,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n14"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 6.689583,
+          "offset": 6.830208,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 15,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n15"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 6.830208,
+          "offset": 7.060417,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 16,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n16"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 7.060417,
+          "offset": 7.319792,
+          "pitch": 52,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 17,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n17"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 7.319792,
+          "offset": 7.569792,
+          "pitch": 48,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 18,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n18"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 7.569792,
+          "offset": 7.85,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 19,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n19"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 7.85,
+          "offset": 8.469792,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 20,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n20"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 8.480208,
+          "offset": 8.819792,
+          "pitch": 48,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 21,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n21"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 9.930208,
+          "offset": 10.2,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 22,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n22"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 10.210417,
+          "offset": 10.239583,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 23,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n23"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 10.369792,
+          "offset": 10.819792,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 24,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n24"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 10.819792,
+          "offset": 11.280208,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 25,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n25"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 11.280208,
+          "offset": 12.419792,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 26,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n26"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 12.819792,
+          "offset": 13.089583,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 27,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n27"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 13.110417,
+          "offset": 13.280208,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 28,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n28"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 13.280208,
+          "offset": 13.730208,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 29,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n29"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 13.730208,
+          "offset": 13.880208,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 30,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n30"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 13.880208,
+          "offset": 14.210417,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 31,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n31"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 14.210417,
+          "offset": 14.680208,
+          "pitch": 61,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 32,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n32"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 14.680208,
+          "offset": 14.830208,
+          "pitch": 61,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 33,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n33"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 14.830208,
+          "offset": 15.489583,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 34,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n34"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 15.789583,
+          "offset": 16.1,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 35,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n35"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 16.1,
+          "offset": 16.260417,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 36,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n36"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 16.260417,
+          "offset": 16.383333,
+          "pitch": 62,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 37,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n37"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 16.780208,
+          "offset": 17.15,
+          "pitch": 63,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 38,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n38"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 17.260417,
+          "offset": 17.630208,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 39,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n39"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 17.65,
+          "offset": 17.789583,
+          "pitch": 58,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 40,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n40"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 17.980208,
+          "offset": 18.43125,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 41,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n41"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 18.9,
+          "offset": 19.239583,
+          "pitch": 63,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 42,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n42"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 19.25,
+          "offset": 19.4,
+          "pitch": 64,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 43,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n43"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 19.410417,
+          "offset": 19.819792,
+          "pitch": 63,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 44,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n44"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 19.830208,
+          "offset": 20.289583,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 45,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n45"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 20.3,
+          "offset": 20.479167,
+          "pitch": 60,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 46,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n46"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 20.630208,
+          "offset": 21.230208,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 47,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n47"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 21.769792,
+          "offset": 22.260417,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 48,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n48"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 22.260417,
+          "offset": 22.660417,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 49,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n49"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 22.660417,
+          "offset": 22.8,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 50,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n50"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 22.8,
+          "offset": 23.089583,
+          "pitch": 52,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 51,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n51"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 23.089583,
+          "offset": 23.3,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 52,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n52"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 23.3,
+          "offset": 23.689583,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 53,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n53"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 23.689583,
+          "offset": 23.810417,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 54,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n54"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 23.810417,
+          "offset": 24.069792,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 55,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n55"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 24.069792,
+          "offset": 24.289583,
+          "pitch": 52,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 56,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n56"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 24.289583,
+          "offset": 24.519792,
+          "pitch": 49,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 57,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n57"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 24.519792,
+          "offset": 24.780208,
+          "pitch": 45,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 58,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n58"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 24.780208,
+          "offset": 24.989583,
+          "pitch": 45,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 59,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n59"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 24.989583,
+          "offset": 25.4,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 60,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n60"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 25.4,
+          "offset": 26,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 61,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n61"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 26,
+          "offset": 26.569792,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 62,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n62"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 26.569792,
+          "offset": 26.960417,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 63,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n63"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 26.960417,
+          "offset": 27.389583,
+          "pitch": 50,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 64,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n64"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 27.389583,
+          "offset": 27.6,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 65,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n65"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 27.6,
+          "offset": 27.980208,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 66,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n66"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 27.980208,
+          "offset": 28.119792,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 67,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n67"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 28.119792,
+          "offset": 28.360417,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 68,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n68"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 28.360417,
+          "offset": 28.670833,
+          "pitch": 52,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 69,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n69"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 28.860417,
+          "offset": 29.15,
+          "pitch": 46,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 70,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n70"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 29.15,
+          "offset": 29.430208,
+          "pitch": 46,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 71,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n71"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 29.430208,
+          "offset": 29.760417,
+          "pitch": 46,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 72,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n72"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 29.760417,
+          "offset": 30.130208,
+          "pitch": 48,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 73,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n73"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 31.230208,
+          "offset": 31.5,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 74,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n74"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 31.5,
+          "offset": 31.669792,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 75,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n75"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 31.669792,
+          "offset": 32.110417,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 76,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n76"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 32.110417,
+          "offset": 32.530208,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 77,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n77"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 32.530208,
+          "offset": 32.766667,
+          "pitch": 60,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 78,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n78"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 32.910417,
+          "offset": 33.119792,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 79,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n79"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 33.119792,
+          "offset": 33.380208,
+          "pitch": 58,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 80,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n80"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 33.380208,
+          "offset": 33.810417,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 81,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n81"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 34.119792,
+          "offset": 34.410417,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 82,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n82"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 34.410417,
+          "offset": 34.569792,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 83,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n83"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 34.569792,
+          "offset": 35.030208,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 84,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n84"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 35.039583,
+          "offset": 35.289583,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 85,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n85"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 35.289583,
+          "offset": 35.569792,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 86,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n86"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 35.569792,
+          "offset": 35.960417,
+          "pitch": 61,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 87,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n87"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 35.960417,
+          "offset": 36.119792,
+          "pitch": 61,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 88,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n88"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 36.119792,
+          "offset": 36.8625,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 89,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n89"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 37.080208,
+          "offset": 37.380208,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 90,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n90"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 37.380208,
+          "offset": 37.55,
+          "pitch": 53,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 91,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n91"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 37.55,
+          "offset": 37.719792,
+          "pitch": 64,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 92,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n92"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 37.719792,
+          "offset": 37.889583,
+          "pitch": 65,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 93,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n93"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 38.080208,
+          "offset": 38.25,
+          "pitch": 62,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 94,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n94"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 38.25,
+          "offset": 38.55,
+          "pitch": 62,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 95,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n95"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 38.55,
+          "offset": 38.910417,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 96,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n96"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 38.939583,
+          "offset": 39.25,
+          "pitch": 58,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 97,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n97"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 39.260417,
+          "offset": 39.730208,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 98,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n98"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 40.189583,
+          "offset": 40.530208,
+          "pitch": 63,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 99,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n99"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 40.539583,
+          "offset": 40.689583,
+          "pitch": 64,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 100,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n100"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 40.7,
+          "offset": 40.958333,
+          "pitch": 63,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 101,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n101"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 41.130208,
+          "offset": 41.6,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 102,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n102"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 41.6,
+          "offset": 42,
+          "pitch": 61,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 103,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n103"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 42,
+          "offset": 43.00625,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 104,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n104"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 43.05,
+          "offset": 43.55,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 105,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n105"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 43.55,
+          "offset": 43.95,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 106,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n106"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 43.95,
+          "offset": 44.389583,
+          "pitch": 52,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 107,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n107"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 44.389583,
+          "offset": 44.6,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 108,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n108"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 44.6,
+          "offset": 45,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 109,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n109"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 45,
+          "offset": 45.054167,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 110,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n110"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 45.089583,
+          "offset": 45.339583,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 111,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n111"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 45.339583,
+          "offset": 45.569792,
+          "pitch": 52,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 112,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n112"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 45.569792,
+          "offset": 45.8,
+          "pitch": 49,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 113,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n113"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 45.8,
+          "offset": 46.05,
+          "pitch": 45,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 114,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n114"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 46.05,
+          "offset": 46.269792,
+          "pitch": 45,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 115,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n115"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 46.269792,
+          "offset": 46.689583,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 116,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n116"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 46.689583,
+          "offset": 47.102083,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 117,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n117"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 47.3,
+          "offset": 47.860417,
+          "pitch": 46,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 118,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n118"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 47.860417,
+          "offset": 48.25,
+          "pitch": 46,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 119,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n119"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 48.25,
+          "offset": 48.689583,
+          "pitch": 49,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 120,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n120"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 48.689583,
+          "offset": 48.889583,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 121,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n121"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 48.889583,
+          "offset": 49.280208,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 122,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n122"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 49.280208,
+          "offset": 49.419792,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 123,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n123"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 49.419792,
+          "offset": 49.660417,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 124,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n124"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 49.660417,
+          "offset": 49.910417,
+          "pitch": 52,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 125,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n125"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 49.910417,
+          "offset": 50.160417,
+          "pitch": 48,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 126,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n126"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 50.160417,
+          "offset": 50.439583,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 127,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n127"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 50.439583,
+          "offset": 51.060417,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 128,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n128"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 51.060417,
+          "offset": 51.197917,
+          "pitch": 47,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 129,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n129"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 52.519792,
+          "offset": 52.760417,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 130,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n130"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 52.969792,
+          "offset": 53.246875,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 131,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n131"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 53.410417,
+          "offset": 53.819792,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 132,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n132"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 53.819792,
+          "offset": 54.219792,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 133,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n133"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 54.219792,
+          "offset": 55.294792,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 134,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n134"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 55.4,
+          "offset": 55.689583,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 135,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n135"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 55.689583,
+          "offset": 55.860417,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 136,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n136"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 55.860417,
+          "offset": 56.330208,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 137,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n137"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 56.330208,
+          "offset": 56.510417,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 138,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n138"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 56.510417,
+          "offset": 56.810417,
+          "pitch": 56,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 139,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n139"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 56.810417,
+          "offset": 57.342708,
+          "pitch": 61,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 140,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n140"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 58.369792,
+          "offset": 58.580208,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 141,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n141"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 58.689583,
+          "offset": 58.839583,
+          "pitch": 54,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 142,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n142"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 58.85,
+          "offset": 59.030208,
+          "pitch": 64,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 143,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n143"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 59.030208,
+          "offset": 59.360417,
+          "pitch": 66,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 144,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n144"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 59.360417,
+          "offset": 59.390625,
+          "pitch": 64,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 145,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n145"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 59.530208,
+          "offset": 59.839583,
+          "pitch": 64,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 146,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n146"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 59.839583,
+          "offset": 60.069792,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p65",
+            "originNoteIndex": 147,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 65,
+            "instrumentHint": "Singing Voice",
+            "name": "Singing Voice",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p65-n147"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        }
+      ],
+      "role": "lead",
+      "kind": "mel",
+      "sourceRole": "yourmt3plus",
+      "source": {
+        "backend": "yourmt3plus",
+        "midiTrack": 1,
+        "program": 65,
+        "channel": 0,
+        "instrumentHint": "Singing Voice",
+        "isDrum": false
+      }
+    }
+  ],
+  "warnings": [
+    "MIDI empty track(s) skipped: 0"
+  ]
+}

@@ -83,7 +83,7 @@
 
 ## 本地使用
 
-仓库里带有本地启动脚本：Windows 用户双击根目录的 **`start-all.bat`**，会自动启动网页服务并打开浏览器；只想启动网页服务（不需要分离服务）可以双击 `start.bat`。
+仓库里带有本地启动脚本：Windows 用户双击根目录的 **`start-all.bat`**，会自动启动网页服务并打开浏览器；本机已安装时还会拉起 Demucs 分离服务和 YourMT3+ 本地服务（YourMT3+ 模型仍延迟加载，需在识别面板点“检测”→“加载模型”）。只想启动网页服务可以双击 `start.bat`，或运行 `start-all.bat nosep nomt3`。
 
 也可以直接使用在线版：**https://yhl4466.github.io/music-studio-pro/**
 

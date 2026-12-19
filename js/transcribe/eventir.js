@@ -208,10 +208,14 @@ export function filterIR(ir, f){
   const minDur = opt.minDuration != null ? +opt.minDuration : 0;
   const lo = opt.minPitch != null ? +opt.minPitch : 0;
   const hi = opt.maxPitch != null ? +opt.maxPitch : 127;
-  const tracks = ir.tracks.map(t => Object.assign({}, t, {
-    events: t.events.filter(e =>
-      e.confidence >= minConf && (e.offset - e.onset) >= minDur && e.pitch >= lo && e.pitch <= hi)
-  }));
+  const tracks = ir.tracks.map(t => {
+    const isDrumTrack = t.kind === 'drum' || t.instrument === 'drums' || t.role === 'drum' || t.sourceRole === 'drums';
+    const minDurTrack = isDrumTrack ? 0 : minDur;
+    return Object.assign({}, t, {
+      events: t.events.filter(e =>
+        e.confidence >= minConf && (e.offset - e.onset) >= minDurTrack && e.pitch >= lo && e.pitch <= hi)
+    });
+  });
   return Object.assign({}, ir, { tracks });
 }
 /* 保守去杂音（用户点「去杂音」才执行，可 Ctrl+Z 撤销）：

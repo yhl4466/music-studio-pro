@@ -1,0 +1,230 @@
+{
+  "audio": "test/audio-transcribe/assets/vocadito_14.wav",
+  "steps": {},
+  "load": {
+    "http_ms": 24123.6,
+    "phases": {
+      "import_ms": 16842.2,
+      "load_total_ms": 4988.3,
+      "torch_load_checkpoint_ms": 548.5,
+      "model_init_approx_ms": 4439.8
+    },
+    "memory": {
+      "system_total_mb": 8072.4,
+      "system_available_mb": 898.3,
+      "process_rss_mb": 1104.4,
+      "process_peak_working_set_mb": 1104.4
+    }
+  },
+  "first_task": {
+    "id": "task-7f12bf4fa63b",
+    "taskId": "task-7f12bf4fa63b",
+    "state": "queued",
+    "progress": 0.0,
+    "label": "排队中",
+    "audioName": "vocadito_14.wav",
+    "durationSec": 12.198,
+    "createdAt": 1797611788.1012456,
+    "startedAt": null,
+    "endedAt": null,
+    "cancelRequested": false,
+    "cancelStage": "",
+    "error": null,
+    "errorCode": null,
+    "inferenceMs": null,
+    "estimatedSegments": 6,
+    "segments": null,
+    "batches": null,
+    "completedSegments": 0,
+    "trackPolicy": "preserve",
+    "stem": null,
+    "resumedFrom": 0,
+    "progressStage": "queued",
+    "metrics": {
+      "queued_at": 1797611788.1012456,
+      "before": {
+        "system_total_mb": 8072.4,
+        "system_available_mb": 895.2,
+        "process_rss_mb": 1104.7,
+        "process_peak_working_set_mb": 1106.5
+      },
+      "before_inference": {
+        "system_total_mb": 8072.4,
+        "system_available_mb": 895.2,
+        "process_rss_mb": 1104.7,
+        "process_peak_working_set_mb": 1106.5
+      }
+    },
+    "ok": true
+  },
+  "first_mid": {
+    "state": "running",
+    "progress": 0.38,
+    "label": "分段推理 2/6 段",
+    "segments": 6,
+    "completedSegments": 2
+  },
+  "cancel": {
+    "ok": true,
+    "taskId": "task-7f12bf4fa63b",
+    "state": "cancelling",
+    "cancelRequested": true,
+    "cancelStage": "running_requested",
+    "immediatelyCancelled": false,
+    "interruptible": false,
+    "note": "已记录取消请求；上游推理无法安全中断，将在当前推理返回后丢弃结果并转为 cancelled。",
+    "task": {
+      "id": "task-7f12bf4fa63b",
+      "taskId": "task-7f12bf4fa63b",
+      "state": "cancelling",
+      "progress": 0.38,
+      "label": "已请求取消，等待当前推理结束",
+      "audioName": "vocadito_14.wav",
+      "durationSec": 12.198,
+      "createdAt": 1797611788.1012456,
+      "startedAt": 1797611788.1012456,
+      "endedAt": null,
+      "cancelRequested": true,
+      "cancelStage": "running_requested",
+      "error": null,
+      "errorCode": null,
+      "inferenceMs": null,
+      "estimatedSegments": 6,
+      "segments": 6,
+      "batches": 3,
+      "completedSegments": 2,
+      "trackPolicy": "preserve",
+      "stem": null,
+      "resumedFrom": 0,
+      "progressStage": "inference",
+      "metrics": {
+        "queued_at": 1797611788.1012456,
+        "before": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 895.2,
+          "process_rss_mb": 1104.7,
+          "process_peak_working_set_mb": 1106.5
+        },
+        "before_inference": {
+          "system_total_mb": 8072.4,
+          "system_available_mb": 895.2,
+          "process_rss_mb": 1104.7,
+          "process_peak_working_set_mb": 1106.5
+        }
+      }
+    }
+  },
+  "first_end": {
+    "state": "cancelled",
+    "cancelStage": "segment_boundary",
+    "error": "cancelled by user",
+    "result": false,
+    "completedSegments": 2,
+    "segments": 6
+  },
+  "second_task": {
+    "id": "task-b92703809181",
+    "taskId": "task-b92703809181",
+    "state": "queued",
+    "progress": 0.0,
+    "label": "排队中",
+    "audioName": "vocadito_14.wav",
+    "durationSec": 12.198,
+    "createdAt": 1797611792.1562908,
+    "startedAt": null,
+    "endedAt": null,
+    "cancelRequested": false,
+    "cancelStage": "",
+    "error": null,
+    "errorCode": null,
+    "inferenceMs": null,
+    "estimatedSegments": 6,
+    "segments": null,
+    "batches": null,
+    "completedSegments": 0,
+    "trackPolicy": "preserve",
+    "stem": null,
+    "resumedFrom": 0,
+    "progressStage": "queued",
+    "metrics": {
+      "queued_at": 1797611792.1562908,
+      "before": {
+        "system_total_mb": 8072.4,
+        "system_available_mb": 954.1,
+        "process_rss_mb": 1051.4,
+        "process_peak_working_set_mb": 1147.5
+      },
+      "before_inference": {
+        "system_total_mb": 8072.4,
+        "system_available_mb": 954.1,
+        "process_rss_mb": 1051.4,
+        "process_peak_working_set_mb": 1147.5
+      }
+    },
+    "ok": true
+  },
+  "second_timeline": [
+    {
+      "t": 0.0,
+      "state": "running",
+      "label": "开始推理",
+      "progress": 0.05,
+      "resumedFrom": 0,
+      "completedSegments": 0
+    },
+    {
+      "t": 0.16,
+      "state": "running",
+      "label": "续跑：从第 4/6 段开始",
+      "progress": 0.64,
+      "resumedFrom": 4,
+      "completedSegments": 4
+    },
+    {
+      "t": 1.71,
+      "state": "running",
+      "label": "转换 Event IR v2",
+      "progress": 0.98,
+      "resumedFrom": 4,
+      "completedSegments": 6
+    },
+    {
+      "t": 2.03,
+      "state": "completed",
+      "label": "完成",
+      "progress": 1.0,
+      "resumedFrom": 4,
+      "completedSegments": 6
+    }
+  ],
+  "second_end": {
+    "state": "completed",
+    "error": null,
+    "resumedFrom": 4,
+    "segments": 6,
+    "completedSegments": 6,
+    "inferenceMs": 1593.1,
+    "metricsResumed": true
+  },
+  "result": {
+    "tracks": 1,
+    "notes": 30,
+    "trackNames": [
+      "Singing Voice"
+    ],
+    "validate": {
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "tracks": 1,
+      "events": 30
+    }
+  },
+  "checkpoint_files": [
+    {
+      "name": "mt3cp_4ef53655db7333c41307c4ddf8dc4e31.pkl",
+      "bytes": 3120
+    }
+  ],
+  "success": true
+}

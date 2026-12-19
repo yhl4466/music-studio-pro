@@ -54,6 +54,10 @@ models/*
 
 # 本地 AI 推理服务的独立环境/缓存/第三方源码（不进入主仓库）
 server/ai/.venv/
+server/ai/*/.venv/
 server/ai/.torch/
 server/ai/jobs/
 server/ai/third_party/
+
+# AI service local install logs
+server/ai/*/install.log

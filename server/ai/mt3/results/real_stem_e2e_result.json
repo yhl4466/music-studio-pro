@@ -1,0 +1,268 @@
+{
+  "audio": "C:\\lzj\\DSwork\\music-studio-pro\\test\\audio-transcribe\\fixtures\\chords.wav",
+  "separation": {
+    "health": {
+      "ok": true,
+      "engine": "demucs-htdemucs",
+      "model": "htdemucs",
+      "modelLoaded": true,
+      "loading": false,
+      "device": "cpu",
+      "queue": 0,
+      "stems": [
+        "vocals",
+        "drums",
+        "bass",
+        "other"
+      ],
+      "version": "2.0.0",
+      "error": null
+    },
+    "job": {
+      "job": "57518f35199d",
+      "cached": true
+    },
+    "done": {
+      "state": "done",
+      "progress": 1.0,
+      "stage": "done",
+      "queue": 0,
+      "stems": [
+        {
+          "id": "drums",
+          "name": "drums",
+          "url": "/stems/52395a8d12931b4b/drums.wav",
+          "file": "drums.wav",
+          "duration": 5.2,
+          "sr": 22050,
+          "channels": 1,
+          "bytes": 229364,
+          "rmsDb": -78.6,
+          "peak": 0.0008
+        },
+        {
+          "id": "bass",
+          "name": "bass",
+          "url": "/stems/52395a8d12931b4b/bass.wav",
+          "file": "bass.wav",
+          "duration": 5.2,
+          "sr": 22050,
+          "channels": 1,
+          "bytes": 229364,
+          "rmsDb": -85.5,
+          "peak": 0.0003
+        },
+        {
+          "id": "other",
+          "name": "other",
+          "url": "/stems/52395a8d12931b4b/other.wav",
+          "file": "other.wav",
+          "duration": 5.2,
+          "sr": 22050,
+          "channels": 1,
+          "bytes": 229364,
+          "rmsDb": -21.8,
+          "peak": 0.3881
+        },
+        {
+          "id": "vocals",
+          "name": "vocals",
+          "url": "/stems/52395a8d12931b4b/vocals.wav",
+          "file": "vocals.wav",
+          "duration": 5.2,
+          "sr": 22050,
+          "channels": 1,
+          "bytes": 229364,
+          "rmsDb": -83.8,
+          "peak": 0.0004
+        }
+      ],
+      "error": null,
+      "cached": true,
+      "elapsedMs": null
+    },
+    "wait_s": 0.01
+  },
+  "stems": {
+    "drums": {
+      "path": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\stem_real_test\\drums.wav",
+      "bytes": 229364,
+      "rmsDb": -78.6,
+      "duration": 5.2,
+      "sr": 22050,
+      "test": {
+        "stem": "drums",
+        "wait_s": 1.23,
+        "state": "completed",
+        "error": null,
+        "midiPath": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\model_output\\mt3_task_49f822333ed8.mid",
+        "preserve_result_tracks": 0,
+        "preserve_result_notes": 0,
+        "preserve_track_names": [],
+        "raw_input": {
+          "tracks": 0,
+          "notes": 0,
+          "names": []
+        },
+        "forced": {
+          "tracks": 0,
+          "notes": 0,
+          "ir": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\stem_real_test\\drums_forced_ir.json",
+          "organization": {
+            "forceStem": "drums",
+            "forceSingleTrack": true,
+            "inputTracks": 0,
+            "outputTracks": 0,
+            "dropped": 0,
+            "merges": []
+          },
+          "warnings": [
+            "MIDI empty track(s) skipped: 0"
+          ],
+          "tracksList": []
+        }
+      }
+    },
+    "bass": {
+      "path": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\stem_real_test\\bass.wav",
+      "bytes": 229364,
+      "rmsDb": -85.5,
+      "duration": 5.2,
+      "sr": 22050,
+      "test": {
+        "stem": "bass",
+        "wait_s": 0.82,
+        "state": "completed",
+        "error": null,
+        "midiPath": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\model_output\\mt3_task_56dfc0bed906.mid",
+        "preserve_result_tracks": 0,
+        "preserve_result_notes": 0,
+        "preserve_track_names": [],
+        "raw_input": {
+          "tracks": 0,
+          "notes": 0,
+          "names": []
+        },
+        "forced": {
+          "tracks": 0,
+          "notes": 0,
+          "ir": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\stem_real_test\\bass_forced_ir.json",
+          "organization": {
+            "forceStem": "bass",
+            "forceSingleTrack": true,
+            "inputTracks": 0,
+            "outputTracks": 0,
+            "dropped": 0,
+            "merges": []
+          },
+          "warnings": [
+            "MIDI empty track(s) skipped: 0"
+          ],
+          "tracksList": []
+        }
+      }
+    },
+    "other": {
+      "path": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\stem_real_test\\other.wav",
+      "bytes": 229364,
+      "rmsDb": -21.8,
+      "duration": 5.2,
+      "sr": 22050,
+      "test": {
+        "stem": "other",
+        "wait_s": 2.26,
+        "state": "completed",
+        "error": null,
+        "midiPath": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\model_output\\mt3_task_4d3c0e1cf9d8.mid",
+        "preserve_result_tracks": 2,
+        "preserve_result_notes": 17,
+        "preserve_track_names": [
+          "Electric Piano",
+          "Guitar (clean)"
+        ],
+        "raw_input": {
+          "tracks": 2,
+          "notes": 17,
+          "names": [
+            "Electric Piano",
+            "Guitar (clean)"
+          ]
+        },
+        "forced": {
+          "tracks": 1,
+          "notes": 17,
+          "ir": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\stem_real_test\\other_forced_ir.json",
+          "organization": {
+            "forceStem": "other",
+            "forceSingleTrack": true,
+            "inputTracks": 2,
+            "outputTracks": 1,
+            "dropped": 0,
+            "merges": [
+              [
+                "fragment",
+                "mt3-midi-2-c1-p24",
+                "mt3-midi-1-c0-p2"
+              ]
+            ]
+          },
+          "warnings": [
+            "track-organizer[automatic]: merged 1 program-fragment track(s); original tracking/provenance is in source.trackOrganization; heuristic only, not ground truth source separation.",
+            "stem-force[other]: forced one track using the dominant model program instrument; if the other stem contains multiple instruments, use direct multi-track recognition instead.",
+            "stem-force[other]: separated stem yielded one output track (forced); original program tracks and note origins are preserved; this does not prove source-separation accuracy.",
+            "MIDI empty track(s) skipped: 0"
+          ],
+          "tracksList": [
+            {
+              "name": "Electric Piano",
+              "instrument": "piano",
+              "events": 17
+            }
+          ]
+        }
+      }
+    },
+    "vocals": {
+      "path": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\stem_real_test\\vocals.wav",
+      "bytes": 229364,
+      "rmsDb": -83.8,
+      "duration": 5.2,
+      "sr": 22050,
+      "test": {
+        "stem": "vocals",
+        "wait_s": 0.83,
+        "state": "completed",
+        "error": null,
+        "midiPath": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\model_output\\mt3_task_94b2ba388f9a.mid",
+        "preserve_result_tracks": 0,
+        "preserve_result_notes": 0,
+        "preserve_track_names": [],
+        "raw_input": {
+          "tracks": 0,
+          "notes": 0,
+          "names": []
+        },
+        "forced": {
+          "tracks": 0,
+          "notes": 0,
+          "ir": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\stem_real_test\\vocals_forced_ir.json",
+          "organization": {
+            "forceStem": "vocals",
+            "forceSingleTrack": true,
+            "inputTracks": 0,
+            "outputTracks": 0,
+            "dropped": 0,
+            "merges": []
+          },
+          "warnings": [
+            "MIDI empty track(s) skipped: 0"
+          ],
+          "tracksList": []
+        }
+      }
+    }
+  },
+  "steps": [],
+  "mt3_health_busy": false,
+  "mt3_loaded": true
+}

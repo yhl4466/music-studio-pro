@@ -135,7 +135,7 @@ export function importEventIR(ir, opts){
   }
   const built = targetMode !== 'merge'
     ? ir.tracks.filter(t => t.events && t.events.length).map((t) => buildTrackFromIR(t, {
-        bpm, role: t.role || o.role || 'lead', dedupe: true,
+        bpm, role: (ir.tracks.length > 1 ? (t.role || 'lead') : (t.role || o.role || 'lead')), dedupe: true,
         name: (ir.tracks.length > 1 && t.name) ? (o.name ? o.name + ' · ' + t.name : t.name) : o.name,
       }))
     : null;

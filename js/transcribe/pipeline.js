@@ -92,7 +92,7 @@ export async function runTranscribePipeline(opts){
   const decoded = o.decoded;
   if (!decoded || !decoded.samples || !decoded.samples.length) throw new PipelineError('no-audio', '还没有可识别的音频');
   const backend = o.backend;
-  if (!backend) throw new PipelineError('no-backend', '识别引擎未就绪');
+  if (!backend && !o.stemBackend) throw new PipelineError('no-backend', '识别引擎未就绪');
   const chunkSec = o.chunkSec || 6;
   const contextSec = o.contextSec != null ? o.contextSec : 0.5;
   /* 后端阈值（灵敏度）：Basic Pitch 的 onset/frame/minNoteFrames 由 UI 预设传入 */
@@ -134,7 +134,7 @@ export async function runTranscribePipeline(opts){
           stemIndex: 0, stemTotal: 1, detail: info
         });
       },
-      onPartial: ir2 => { if (o.onPartial) o.onPartial(ir2) },
+      onPartial: (ir2, info) => { if (o.onPartial) o.onPartial(ir2, info) },
       shouldCancel: o.shouldCancel
     });
     timings.transcribeMs = now() - tt;
@@ -251,7 +251,25 @@ export async function runTranscribePipeline(opts){
     });
     const isDrumStem = st.id === 'drums' || st.instrument === 'drums';
     let ir;
-    if (isDrumStem){
+    if (o.stemBackend){
+      /* MT3 stem-first mode: caller runs the recognition engine per separated stem;
+         the engine service receives a stem hint and must return the stem's single track. */
+      const label = '识别 stem ' + (i + 1) + '/' + runList.length + '（' + stemLabel(st.id) + ' · 分轨优先）';
+      emit('transcribe', 0.72 + (i / runList.length) * span, { label, stemIndex: i, stemTotal: runList.length });
+      ir = await o.stemBackend({
+        stem: st, index: i, total: runList.length,
+        onProgress: p => emit('transcribe', 0.72 + ((i + Math.max(0, Math.min(1, p))) / runList.length) * span, {
+          label, stemIndex: i, stemTotal: runList.length
+        }),
+        shouldCancel: o.shouldCancel
+      });
+      if (ir && Array.isArray(ir.warnings)) {
+        for (const w of ir.warnings) {
+          const sw = String(w);
+          if (warnings.indexOf(sw) < 0) warnings.push(sw);
+        }
+      }
+    } else if (isDrumStem){
       /* 鼓组 stem 走专用打击乐识别（onset + 频段分类），不走 Basic Pitch 音高模型 */
       const label = '识别 stem ' + (i + 1) + '/' + runList.length + '（' + stemLabel(st.id) + ' · 鼓点）';
       emit('transcribe', 0.72 + (i / runList.length) * span, { label, stemIndex: i, stemTotal: runList.length });
@@ -275,7 +293,14 @@ export async function runTranscribePipeline(opts){
       });
     }
     const stats = irStats(ir);
-    const entry = { id: st.id, name: stemLabel(st.id), instrument: (STEM_META[st.id] || {}).instrument, ir, stats, samples: st.samples };
+    const metaFrom = (typeof o.stemMeta === 'function') ? (o.stemMeta(st, ir) || {}) : {};
+    const entry = {
+      id: st.id,
+      name: metaFrom.name || stemLabel(st.id),
+      instrument: metaFrom.instrument || (STEM_META[st.id] || {}).instrument,
+      ir, stats, samples: st.samples,
+      organization: (ir.source && ir.source.trackOrganization) || null
+    };
     perStem.push(entry);
     if (!stats.notes) warnings.push('stem「' + stemLabel(st.id) + '」没有识别到音符');
   }
@@ -302,18 +327,19 @@ export function buildMergedIR(perStem, opts){
     const irTracks = (s.ir && s.ir.tracks) || [];
     if (!irTracks.length) return;
     if (s.ir.duration > duration) duration = s.ir.duration;
+    const useTrackMeta = irTracks.length > 1;
     irTracks.forEach((t, j) => {
       tracks.push({
         id: 'stem-' + i + '-' + j,
-        name: s.name || meta.label || t.name || ('Stem ' + (i + 1)),
-        instrument: s.instrument || meta.instrument || t.instrument || 'unknown',
-        role,
+        name: useTrackMeta ? ((s.name ? s.name + ' · ' : '') + (t.name || ('Stem ' + (i + 1)))) : (s.name || meta.label || t.name || ('Stem ' + (i + 1))),
+        instrument: useTrackMeta ? (t.instrument || s.instrument || meta.instrument || 'unknown') : (s.instrument || meta.instrument || t.instrument || 'unknown'),
+        role: useTrackMeta ? (t.role || role) : role,
         sourceRole: s.id,
-        source: {
+        source: Object.assign({}, (t && t.source) || {}, {
           stem: s.id,
           backend: (s.ir && s.ir.source && s.ir.source.backend) || '',
           model: (s.ir && s.ir.source && s.ir.source.model) || ''
-        },
+        }),
         events: t.events
       });
     });
@@ -325,6 +351,8 @@ export function buildMergedIR(perStem, opts){
       backend: 'multi-stem+transcribe', backendVersion: '2',
       model: sep.model || '', modelVersion: sep.version || '',
       device: sep.device || '', engine: sep.engine || '',
+      recognizer: (perStem[0] && perStem[0].ir && perStem[0].ir.source && perStem[0].ir.source.model) || '',
+      stemOrganizations: perStem.map(s => ({ id: s.id, organization: s.organization || null })),
       createdAt: new Date().toISOString(),
       stems: perStem.map(s => ({ id: s.id, notes: s.stats ? s.stats.notes : 0, role: roles[s.id] }))
     },

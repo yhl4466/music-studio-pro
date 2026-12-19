@@ -1,0 +1,608 @@
+{
+  "description": "Actual YourMT3+ MIDI outputs analyzed for track organization root cause. Not obtained from mock models.",
+  "files": {
+    "chords_fixture_real": {
+      "path": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\model_output\\audit_chords.mid",
+      "size_bytes": 200,
+      "inputTracks": 2,
+      "inputNotes": 14,
+      "tracks": [
+        {
+          "id": "mt3-midi-1-c0-p2",
+          "midiTrack": 1,
+          "name": "Electric Piano",
+          "program": 2,
+          "channel": 0,
+          "isDrum": false,
+          "noteCount": 12,
+          "onset": 0.1,
+          "offset": 4.680208,
+          "pitchRange": [
+            53,
+            76
+          ]
+        },
+        {
+          "id": "mt3-midi-2-c1-p24",
+          "midiTrack": 2,
+          "name": "Guitar (clean)",
+          "program": 24,
+          "channel": 1,
+          "isDrum": false,
+          "noteCount": 2,
+          "onset": 2.469792,
+          "offset": 4.019792,
+          "pitchRange": [
+            72,
+            74
+          ]
+        }
+      ],
+      "policies": {
+        "preserve": {
+          "stats": {
+            "inputTracks": 2,
+            "outputTracks": 2,
+            "mergedTracks": 0,
+            "inputNotes": 14,
+            "outputNotes": 14,
+            "droppedDuplicateNotes": 0
+          },
+          "merges": [],
+          "unmergedCandidates": [],
+          "warnings": [],
+          "ir_path": "C:\\lzj\\DSwork\\music-studio-pro\\server\\ai\\mt3\\results\\real_track_audit_chords_preserve_ir.json",
+          "ir_tracks": 2,
+          "ir_notes": 14,
+          "ir_validate": {
+            "ok": true,
+            "errors": [],
+            "warnings": [],
+            "tracks": 2,
+            "events": 14
+          }
+        },
+        "conservative": {
+          "stats": {
+            "inputTracks": 2,
+            "outputTracks": 1,
+            "mergedTracks": 1,
+            "inputNotes": 14,
+            "outputNotes": 14,
+            "droppedDuplicateNotes": 0
+          },
+          "merges": [
+            {
+              "kind": "fragment",
+              "fromTrackId": "mt3-midi-2-c1-p24",
+              "intoTrackId": "mt3-midi-1-c0-p2",
+              "fromName": "Guitar (clean)",
+              "intoName": "Electric Piano",
+              "fromNotes": 2,
+              "metrics": {
+                "fragmentNotes": 2,
+                "hostNotes": 12,
+                "fragmentSpanSec": 1.55,
+                "hostSpanSec": 4.580208,
+                "pitchMatch": 1.0,
+                "containment": 1.0,
+                "marginSec": 0.229,
+                "fragmentStartSec": 2.469792,
+                "fragmentEndSec": 4.019792,
+                "hostStartSec": 0.1,
+                "hostEndSec": 4.680208
+              },
+              "droppedDuplicateNotes": 0,
+              "noteMappings": 2
+            }
+          ],
+          "unmergedCandidates": [],
+          "warnings": [
+            "track-organizer[conservative]: merged 1 program-fragment track(s); original tracking/provenance is in source.trackOrganization; heuristic only, not ground truth source separation."
+          ]
+        },
+        "automatic": {
+          "stats": {
+            "inputTracks": 2,
+            "outputTracks": 1,
+            "mergedTracks": 1,
+            "inputNotes": 14,
+            "outputNotes": 14,
+            "droppedDuplicateNotes": 0
+          },
+          "merges": [
+            {
+              "kind": "fragment",
+              "fromTrackId": "mt3-midi-2-c1-p24",
+              "intoTrackId": "mt3-midi-1-c0-p2",
+              "fromName": "Guitar (clean)",
+              "intoName": "Electric Piano",
+              "fromNotes": 2,
+              "metrics": {
+                "fragmentNotes": 2,
+                "hostNotes": 12,
+                "fragmentSpanSec": 1.55,
+                "hostSpanSec": 4.580208,
+                "pitchMatch": 1.0,
+                "containment": 1.0,
+                "marginSec": 0.229,
+                "fragmentStartSec": 2.469792,
+                "fragmentEndSec": 4.019792,
+                "hostStartSec": 0.1,
+                "hostEndSec": 4.680208
+              },
+              "droppedDuplicateNotes": 0,
+              "noteMappings": 2
+            }
+          ],
+          "unmergedCandidates": [],
+          "warnings": [
+            "track-organizer[automatic]: merged 1 program-fragment track(s); original tracking/provenance is in source.trackOrganization; heuristic only, not ground truth source separation."
+          ],
+          "ir_path": "C:\\lzj\\DSwork\\music-studio-pro\\server\\ai\\mt3\\results\\real_track_audit_chords_automatic_ir.json",
+          "ir_tracks": 1,
+          "ir_notes": 14,
+          "ir_validate": {
+            "ok": true,
+            "errors": [],
+            "warnings": [],
+            "tracks": 1,
+            "events": 14
+          }
+        }
+      }
+    },
+    "user_15s_real": {
+      "path": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\model_output\\mt3_task_31d4736acf06.mid",
+      "size_bytes": 2860,
+      "inputTracks": 9,
+      "inputNotes": 352,
+      "tracks": [
+        {
+          "id": "mt3-midi-1-c0-p0",
+          "midiTrack": 1,
+          "name": "Acoustic Piano",
+          "program": 0,
+          "channel": 0,
+          "isDrum": false,
+          "noteCount": 14,
+          "onset": 6.510417,
+          "offset": 12.2875,
+          "pitchRange": [
+            33,
+            69
+          ]
+        },
+        {
+          "id": "mt3-midi-2-c1-p24",
+          "midiTrack": 2,
+          "name": "Guitar (clean)",
+          "program": 24,
+          "channel": 1,
+          "isDrum": false,
+          "noteCount": 80,
+          "onset": 8.789583,
+          "offset": 14.335417,
+          "pitchRange": [
+            40,
+            76
+          ]
+        },
+        {
+          "id": "mt3-midi-3-c2-p30",
+          "midiTrack": 3,
+          "name": "Guitar (distortion)",
+          "program": 30,
+          "channel": 2,
+          "isDrum": false,
+          "noteCount": 8,
+          "onset": 6.660417,
+          "offset": 10.239583,
+          "pitchRange": [
+            69,
+            73
+          ]
+        },
+        {
+          "id": "mt3-midi-4-c3-p33",
+          "midiTrack": 4,
+          "name": "Bass",
+          "program": 33,
+          "channel": 3,
+          "isDrum": false,
+          "noteCount": 25,
+          "onset": 6.660417,
+          "offset": 15.430208,
+          "pitchRange": [
+            38,
+            45
+          ]
+        },
+        {
+          "id": "mt3-midi-5-c4-p48",
+          "midiTrack": 5,
+          "name": "Strings",
+          "program": 48,
+          "channel": 4,
+          "isDrum": false,
+          "noteCount": 32,
+          "onset": 6.510417,
+          "offset": 15.430208,
+          "pitchRange": [
+            38,
+            73
+          ]
+        },
+        {
+          "id": "mt3-midi-6-c5-p56",
+          "midiTrack": 6,
+          "name": "Brass",
+          "program": 56,
+          "channel": 5,
+          "isDrum": false,
+          "noteCount": 2,
+          "onset": 14.460417,
+          "offset": 15.25,
+          "pitchRange": [
+            71,
+            71
+          ]
+        },
+        {
+          "id": "mt3-midi-7-c6-p64",
+          "midiTrack": 7,
+          "name": "Reed",
+          "program": 64,
+          "channel": 6,
+          "isDrum": false,
+          "noteCount": 12,
+          "onset": 0.239583,
+          "offset": 6.14375,
+          "pitchRange": [
+            64,
+            73
+          ]
+        },
+        {
+          "id": "mt3-midi-8-c7-p65",
+          "midiTrack": 8,
+          "name": "Singing Voice",
+          "program": 65,
+          "channel": 7,
+          "isDrum": false,
+          "noteCount": 8,
+          "onset": 2.619792,
+          "offset": 10.239583,
+          "pitchRange": [
+            68,
+            73
+          ]
+        },
+        {
+          "id": "mt3-midi-9-c9-p0",
+          "midiTrack": 9,
+          "name": "Drums",
+          "program": 0,
+          "channel": 9,
+          "isDrum": true,
+          "noteCount": 171,
+          "onset": 2.530208,
+          "offset": 15.25,
+          "pitchRange": [
+            36,
+            82
+          ]
+        }
+      ],
+      "policies": {
+        "preserve": {
+          "stats": {
+            "inputTracks": 9,
+            "outputTracks": 9,
+            "mergedTracks": 0,
+            "inputNotes": 352,
+            "outputNotes": 352,
+            "droppedDuplicateNotes": 0
+          },
+          "merges": [],
+          "unmergedCandidates": [],
+          "warnings": []
+        },
+        "conservative": {
+          "stats": {
+            "inputTracks": 9,
+            "outputTracks": 9,
+            "mergedTracks": 0,
+            "inputNotes": 352,
+            "outputNotes": 352,
+            "droppedDuplicateNotes": 0
+          },
+          "merges": [],
+          "unmergedCandidates": [
+            {
+              "trackId": "mt3-midi-6-c5-p56",
+              "name": "Brass",
+              "possibleHost": "mt3-midi-2-c1-p24",
+              "possibleHostName": "Guitar (clean)",
+              "reasons": [
+                "fragment time containment 0.00 < 0.90 (margin 0.28s)"
+              ],
+              "metrics": {
+                "fragmentNotes": 2,
+                "hostNotes": 80,
+                "fragmentSpanSec": 0.789583,
+                "hostSpanSec": 5.545834,
+                "pitchMatch": 1.0,
+                "containment": 0.0,
+                "marginSec": 0.2773,
+                "fragmentStartSec": 14.460417,
+                "fragmentEndSec": 15.25,
+                "hostStartSec": 8.789583,
+                "hostEndSec": 14.335417
+              }
+            }
+          ],
+          "warnings": [
+            "track-organizer[conservative]: 1 fragment-like track(s) kept separate (see source.trackOrganization.unmergedCandidates)."
+          ]
+        },
+        "automatic": {
+          "stats": {
+            "inputTracks": 9,
+            "outputTracks": 9,
+            "mergedTracks": 0,
+            "inputNotes": 352,
+            "outputNotes": 352,
+            "droppedDuplicateNotes": 0
+          },
+          "merges": [],
+          "unmergedCandidates": [
+            {
+              "trackId": "mt3-midi-6-c5-p56",
+              "name": "Brass",
+              "possibleHost": "mt3-midi-2-c1-p24",
+              "possibleHostName": "Guitar (clean)",
+              "reasons": [
+                "fragment time containment 0.00 < 0.80 (margin 0.28s)"
+              ],
+              "metrics": {
+                "fragmentNotes": 2,
+                "hostNotes": 80,
+                "fragmentSpanSec": 0.789583,
+                "hostSpanSec": 5.545834,
+                "pitchMatch": 1.0,
+                "containment": 0.0,
+                "marginSec": 0.2773,
+                "fragmentStartSec": 14.460417,
+                "fragmentEndSec": 15.25,
+                "hostStartSec": 8.789583,
+                "hostEndSec": 14.335417
+              }
+            }
+          ],
+          "warnings": [
+            "track-organizer[automatic]: 1 fragment-like track(s) kept separate (see source.trackOrganization.unmergedCandidates)."
+          ]
+        }
+      }
+    },
+    "user_28s_real": {
+      "path": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\model_output\\mt3_task_07fc7a03e94f.mid",
+      "size_bytes": 8602,
+      "inputTracks": 7,
+      "inputNotes": 1073,
+      "tracks": [
+        {
+          "id": "mt3-midi-1-c0-p0",
+          "midiTrack": 1,
+          "name": "Acoustic Piano",
+          "program": 0,
+          "channel": 0,
+          "isDrum": false,
+          "noteCount": 310,
+          "onset": 0.6,
+          "offset": 28.670833,
+          "pitchRange": [
+            33,
+            89
+          ]
+        },
+        {
+          "id": "mt3-midi-2-c1-p16",
+          "midiTrack": 2,
+          "name": "Organ",
+          "program": 16,
+          "channel": 1,
+          "isDrum": false,
+          "noteCount": 142,
+          "onset": 0.45,
+          "offset": 28.670833,
+          "pitchRange": [
+            60,
+            112
+          ]
+        },
+        {
+          "id": "mt3-midi-3-c2-p30",
+          "midiTrack": 3,
+          "name": "Guitar (distortion)",
+          "program": 30,
+          "channel": 2,
+          "isDrum": false,
+          "noteCount": 78,
+          "onset": 6.439583,
+          "offset": 28.670833,
+          "pitchRange": [
+            55,
+            81
+          ]
+        },
+        {
+          "id": "mt3-midi-4-c3-p33",
+          "midiTrack": 4,
+          "name": "Bass",
+          "program": 33,
+          "channel": 3,
+          "isDrum": false,
+          "noteCount": 138,
+          "onset": 0.6,
+          "offset": 28.670833,
+          "pitchRange": [
+            34,
+            53
+          ]
+        },
+        {
+          "id": "mt3-midi-5-c4-p48",
+          "midiTrack": 5,
+          "name": "Strings",
+          "program": 48,
+          "channel": 4,
+          "isDrum": false,
+          "noteCount": 80,
+          "onset": 2.089583,
+          "offset": 18.43125,
+          "pitchRange": [
+            57,
+            93
+          ]
+        },
+        {
+          "id": "mt3-midi-6-c5-p80",
+          "midiTrack": 6,
+          "name": "Synth Lead",
+          "program": 80,
+          "channel": 5,
+          "isDrum": false,
+          "noteCount": 44,
+          "onset": 14.439583,
+          "offset": 28.670833,
+          "pitchRange": [
+            67,
+            86
+          ]
+        },
+        {
+          "id": "mt3-midi-7-c9-p0",
+          "midiTrack": 7,
+          "name": "Drums",
+          "program": 0,
+          "channel": 9,
+          "isDrum": true,
+          "noteCount": 281,
+          "onset": 2.160417,
+          "offset": 28.65,
+          "pitchRange": [
+            36,
+            59
+          ]
+        }
+      ],
+      "policies": {
+        "preserve": {
+          "stats": {
+            "inputTracks": 7,
+            "outputTracks": 7,
+            "mergedTracks": 0,
+            "inputNotes": 1073,
+            "outputNotes": 1073,
+            "droppedDuplicateNotes": 0
+          },
+          "merges": [],
+          "unmergedCandidates": [],
+          "warnings": []
+        },
+        "conservative": {
+          "stats": {
+            "inputTracks": 7,
+            "outputTracks": 7,
+            "mergedTracks": 0,
+            "inputNotes": 1073,
+            "outputNotes": 1073,
+            "droppedDuplicateNotes": 0
+          },
+          "merges": [],
+          "unmergedCandidates": [],
+          "warnings": []
+        },
+        "automatic": {
+          "stats": {
+            "inputTracks": 7,
+            "outputTracks": 7,
+            "mergedTracks": 0,
+            "inputNotes": 1073,
+            "outputNotes": 1073,
+            "droppedDuplicateNotes": 0
+          },
+          "merges": [],
+          "unmergedCandidates": [],
+          "warnings": []
+        }
+      }
+    },
+    "solo_vocal_12s_real": {
+      "path": "C:\\lzj\\DSwork\\music-studio-pro\\models\\yourmt3plus\\runtime\\model_output\\msp_short_test.mid",
+      "size_bytes": 329,
+      "inputTracks": 1,
+      "inputNotes": 30,
+      "tracks": [
+        {
+          "id": "mt3-midi-1-c0-p65",
+          "midiTrack": 1,
+          "name": "Singing Voice",
+          "program": 65,
+          "channel": 0,
+          "isDrum": false,
+          "noteCount": 30,
+          "onset": 0.830208,
+          "offset": 11.610417,
+          "pitchRange": [
+            53,
+            65
+          ]
+        }
+      ],
+      "policies": {
+        "preserve": {
+          "stats": {
+            "inputTracks": 1,
+            "outputTracks": 1,
+            "mergedTracks": 0,
+            "inputNotes": 30,
+            "outputNotes": 30,
+            "droppedDuplicateNotes": 0
+          },
+          "merges": [],
+          "unmergedCandidates": [],
+          "warnings": []
+        },
+        "conservative": {
+          "stats": {
+            "inputTracks": 1,
+            "outputTracks": 1,
+            "mergedTracks": 0,
+            "inputNotes": 30,
+            "outputNotes": 30,
+            "droppedDuplicateNotes": 0
+          },
+          "merges": [],
+          "unmergedCandidates": [],
+          "warnings": []
+        },
+        "automatic": {
+          "stats": {
+            "inputTracks": 1,
+            "outputTracks": 1,
+            "mergedTracks": 0,
+            "inputNotes": 30,
+            "outputNotes": 30,
+            "droppedDuplicateNotes": 0
+          },
+          "merges": [],
+          "unmergedCandidates": [],
+          "warnings": []
+        }
+      }
+    }
+  }
+}

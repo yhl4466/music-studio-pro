@@ -50,7 +50,8 @@ export class LocalModelServiceAdapter {
     this.fetchImpl = o.fetchImpl || ((...args) => fetch(...args));
     this.pollMs = Math.max(50, +o.pollMs || 350);
     this.requestTimeoutMs = Math.max(1000, +o.requestTimeoutMs || 120000);
-    this.taskTimeoutMs = Math.max(5000, +o.taskTimeoutMs || 1800000);
+    const tmo = o.taskTimeoutMs == null ? 1800000 : +o.taskTimeoutMs;
+    this.taskTimeoutMs = tmo <= 0 ? 0 : Math.max(5000, tmo);
     this._running = new Map();
     this._listeners = new Set();
     this.status = 'not_loaded';
@@ -86,6 +87,12 @@ export class LocalModelServiceAdapter {
         backend: health.engine || health.backend || '',
         device: (mine && mine.device) || health.device || '',
         modelLoaded: !!(mine && mine.loaded),
+        loading: !!(health.loading),
+        busy: !!(health.busy),
+        queue: health.queue != null ? health.queue : null,
+        modelVersion: (mine && (mine.modelVersion || mine.sourceRevision)) || '',
+        memory: health.memory || null,
+        limits: health.limits || null,
         models: models.map(m => m && m.id).filter(Boolean),
         detail: health.version || health.detail || ''
       };
@@ -136,7 +143,12 @@ export class LocalModelServiceAdapter {
       if (ctx && ctx.signal && ctx.signal.aborted) {
         const err = new Error('任务已取消'); err.code = 'cancelled'; throw err;
       }
-      if (Date.now() > deadline){ const err = new Error('任务超时'); err.code = 'timeout'; throw err; }
+      if (this.taskTimeoutMs > 0 && Date.now() > deadline){
+        const err = new Error('任务超时'); err.code = 'timeout';
+        try { controller.abort(); } catch (e) {}
+        try { await this._cancelRemote(serviceTaskId); } catch (e) {}
+        throw err;
+      }
       const st = await this._fetch('/v1/tasks/' + encodeURIComponent(serviceTaskId), { method: 'GET' }, 'task', Math.min(this.requestTimeoutMs, 30000));
       const state = String(st.state || st.status || '').toLowerCase();
       if (st.progress != null && ctx && ctx.onProgress) ctx.onProgress(+st.progress || 0, { label: st.label || st.stage || '' });
@@ -175,6 +187,10 @@ export class LocalModelServiceAdapter {
     if (!taskId) throw new Error('服务没有返回 taskId');
     this._storeRunning(taskId, controller, outer, ctx && ctx.taskId);
     try { return await this._pollTask(taskId, ctx, controller); }
+    catch (e) {
+      if (e && e.code === 'timeout') { try { await this._cancelRemote(taskId); } catch (x) {} }
+      throw e;
+    }
     finally { this._running.delete(taskId); if (ctx && ctx.taskId) this._running.delete(ctx.taskId); }
   }
   async _transcribe(task, ctx){

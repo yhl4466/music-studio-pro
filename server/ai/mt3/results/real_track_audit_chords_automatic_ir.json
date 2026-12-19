@@ -1,0 +1,598 @@
+{
+  "version": 2,
+  "duration": 4.680208,
+  "timeUnit": "seconds",
+  "source": {
+    "backend": "yourmt3plus",
+    "backendVersion": "",
+    "model": "yourmt3plus",
+    "modelVersion": "audit",
+    "createdAt": "2026-12-18T09:57:59.440Z",
+    "device": "cpu",
+    "sourceRevision": "5e66c1ea173a8186e0d20432b841d3180cc015b5",
+    "conversion": "midi-to-ir.mjs",
+    "midi": {
+      "type": 1,
+      "ticksPerBeat": 480,
+      "inputTracks": 1,
+      "emptyTracks": 1,
+      "originalTracks": 2
+    },
+    "trackOrganization": {
+      "policy": "automatic",
+      "thresholds": {
+        "max_fragment_notes": 16,
+        "max_fragment_ratio": 0.25,
+        "max_fragment_span_ratio": 0.4,
+        "min_pitch_match": 0.8,
+        "min_containment": 0.8,
+        "dedupe_duplicates": true,
+        "min_duplicate_match": 0.6
+      },
+      "inputTracks": [
+        {
+          "id": "mt3-midi-1-c0-p2",
+          "midiTrack": 1,
+          "name": "Electric Piano",
+          "instrumentHint": "Electric Piano",
+          "program": 2,
+          "channel": 0,
+          "isDrum": false,
+          "noteCount": 12,
+          "onsetSec": 0.1,
+          "offsetSec": 4.680208,
+          "spanSec": 4.580208,
+          "pitchRange": [
+            53,
+            76
+          ]
+        },
+        {
+          "id": "mt3-midi-2-c1-p24",
+          "midiTrack": 2,
+          "name": "Guitar (clean)",
+          "instrumentHint": "Guitar (clean)",
+          "program": 24,
+          "channel": 1,
+          "isDrum": false,
+          "noteCount": 2,
+          "onsetSec": 2.469792,
+          "offsetSec": 4.019792,
+          "spanSec": 1.55,
+          "pitchRange": [
+            72,
+            74
+          ]
+        }
+      ],
+      "outputTracks": [
+        {
+          "id": "mt3-midi-1-c0-p2",
+          "midiTrack": 1,
+          "name": "Electric Piano",
+          "instrumentHint": "Electric Piano",
+          "program": 2,
+          "channel": 0,
+          "isDrum": false,
+          "noteCount": 14,
+          "onsetSec": 0.1,
+          "offsetSec": 4.680208,
+          "spanSec": 4.580208,
+          "pitchRange": [
+            53,
+            76
+          ]
+        }
+      ],
+      "merges": [
+        {
+          "policy": "automatic",
+          "fromTrackId": "mt3-midi-2-c1-p24",
+          "intoTrackId": "mt3-midi-1-c0-p2",
+          "from": {
+            "id": "mt3-midi-2-c1-p24",
+            "midiTrack": 2,
+            "name": "Guitar (clean)",
+            "instrumentHint": "Guitar (clean)",
+            "program": 24,
+            "channel": 1,
+            "isDrum": false,
+            "noteCount": 2,
+            "onsetSec": 2.469792,
+            "offsetSec": 4.019792,
+            "spanSec": 1.55,
+            "pitchRange": [
+              72,
+              74
+            ]
+          },
+          "into": {
+            "id": "mt3-midi-1-c0-p2",
+            "midiTrack": 1,
+            "name": "Electric Piano",
+            "instrumentHint": "Electric Piano",
+            "program": 2,
+            "channel": 0,
+            "isDrum": false,
+            "noteCount": 14,
+            "onsetSec": 0.1,
+            "offsetSec": 4.680208,
+            "spanSec": 4.580208,
+            "pitchRange": [
+              53,
+              76
+            ]
+          },
+          "reason": "embedded fragment under automatic policy; evidence is heuristic (not source separation ground truth)",
+          "kind": "fragment",
+          "metrics": {
+            "fragmentNotes": 2,
+            "hostNotes": 12,
+            "fragmentSpanSec": 1.55,
+            "hostSpanSec": 4.580208,
+            "pitchMatch": 1,
+            "containment": 1,
+            "marginSec": 0.229,
+            "fragmentStartSec": 2.469792,
+            "fragmentEndSec": 4.019792,
+            "hostStartSec": 0.1,
+            "hostEndSec": 4.680208
+          },
+          "noteMappings": [
+            {
+              "originId": "mt3-midi-2-c1-p24-n0",
+              "origin": {
+                "originTrackId": "mt3-midi-2-c1-p24",
+                "originNoteIndex": 0,
+                "midiTrack": 2,
+                "channel": 1,
+                "program": 24,
+                "instrumentHint": "Guitar (clean)",
+                "name": "Guitar (clean)",
+                "isDrum": false
+              },
+              "pitch": 74,
+              "onset": 2.469792,
+              "offset": 3.030208,
+              "kept": true,
+              "duplicateOf": null
+            },
+            {
+              "originId": "mt3-midi-2-c1-p24-n1",
+              "origin": {
+                "originTrackId": "mt3-midi-2-c1-p24",
+                "originNoteIndex": 1,
+                "midiTrack": 2,
+                "channel": 1,
+                "program": 24,
+                "instrumentHint": "Guitar (clean)",
+                "name": "Guitar (clean)",
+                "isDrum": false
+              },
+              "pitch": 72,
+              "onset": 3.469792,
+              "offset": 4.019792,
+              "kept": true,
+              "duplicateOf": null
+            }
+          ],
+          "droppedDuplicates": [],
+          "duplicatePairs": []
+        }
+      ],
+      "unmergedCandidates": [],
+      "stats": {
+        "inputTracks": 2,
+        "outputTracks": 1,
+        "mergedTracks": 1,
+        "inputNotes": 14,
+        "outputNotes": 14,
+        "droppedDuplicateNotes": 0
+      },
+      "disclaimer": "Track organization is a traceable heuristic over model program labels; it does not prove real sound-source separation or instrument classification accuracy."
+    }
+  },
+  "timeMap": {
+    "bpm": 120,
+    "meterN": 4,
+    "meterD": 4,
+    "beats": [],
+    "source": "midi",
+    "tempoMap": [
+      {
+        "time": 0,
+        "bpm": 120
+      }
+    ]
+  },
+  "provenance": {
+    "source": "yourmt3plus",
+    "conversion": "midi-to-ir.mjs",
+    "midiType": 1,
+    "trackPolicy": "automatic"
+  },
+  "tracks": [
+    {
+      "id": "mt3-midi-1-c0-p2",
+      "name": "Electric Piano",
+      "instrument": "piano",
+      "events": [
+        {
+          "type": "note",
+          "onset": 0.1,
+          "offset": 1.480208,
+          "pitch": 60,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p2",
+            "originNoteIndex": 2,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 2,
+            "instrumentHint": "Electric Piano",
+            "name": "Electric Piano",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p2-n2"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 0.1,
+          "offset": 1.480208,
+          "pitch": 64,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p2",
+            "originNoteIndex": 3,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 2,
+            "instrumentHint": "Electric Piano",
+            "name": "Electric Piano",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p2-n3"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 0.1,
+          "offset": 1.480208,
+          "pitch": 67,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p2",
+            "originNoteIndex": 4,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 2,
+            "instrumentHint": "Electric Piano",
+            "name": "Electric Piano",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p2-n4"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 0.3,
+          "offset": 0.819792,
+          "pitch": 72,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p2",
+            "originNoteIndex": 0,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 2,
+            "instrumentHint": "Electric Piano",
+            "name": "Electric Piano",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p2-n0"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 0.9,
+          "offset": 1.430208,
+          "pitch": 74,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p2",
+            "originNoteIndex": 1,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 2,
+            "instrumentHint": "Electric Piano",
+            "name": "Electric Piano",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p2-n1"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 1.7,
+          "offset": 3.069792,
+          "pitch": 53,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p2",
+            "originNoteIndex": 6,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 2,
+            "instrumentHint": "Electric Piano",
+            "name": "Electric Piano",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p2-n6"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 1.7,
+          "offset": 3.069792,
+          "pitch": 57,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p2",
+            "originNoteIndex": 7,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 2,
+            "instrumentHint": "Electric Piano",
+            "name": "Electric Piano",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p2-n7"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 1.7,
+          "offset": 3.069792,
+          "pitch": 60,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p2",
+            "originNoteIndex": 8,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 2,
+            "instrumentHint": "Electric Piano",
+            "name": "Electric Piano",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p2-n8"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 1.9,
+          "offset": 2.047917,
+          "pitch": 76,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p2",
+            "originNoteIndex": 5,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 2,
+            "instrumentHint": "Electric Piano",
+            "name": "Electric Piano",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p2-n5"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 2.469792,
+          "offset": 3.030208,
+          "pitch": 74,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 1,
+          "source": {
+            "originTrackId": "mt3-midi-2-c1-p24",
+            "originNoteIndex": 0,
+            "midiTrack": 2,
+            "channel": 1,
+            "program": 24,
+            "instrumentHint": "Guitar (clean)",
+            "name": "Guitar (clean)",
+            "isDrum": false,
+            "originId": "mt3-midi-2-c1-p24-n0"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 3.2,
+          "offset": 4.680208,
+          "pitch": 55,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p2",
+            "originNoteIndex": 9,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 2,
+            "instrumentHint": "Electric Piano",
+            "name": "Electric Piano",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p2-n9"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 3.2,
+          "offset": 4.680208,
+          "pitch": 59,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p2",
+            "originNoteIndex": 10,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 2,
+            "instrumentHint": "Electric Piano",
+            "name": "Electric Piano",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p2-n10"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 3.2,
+          "offset": 4.680208,
+          "pitch": 62,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 0,
+          "source": {
+            "originTrackId": "mt3-midi-1-c0-p2",
+            "originNoteIndex": 11,
+            "midiTrack": 1,
+            "channel": 0,
+            "program": 2,
+            "instrumentHint": "Electric Piano",
+            "name": "Electric Piano",
+            "isDrum": false,
+            "originId": "mt3-midi-1-c0-p2-n11"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        },
+        {
+          "type": "note",
+          "onset": 3.469792,
+          "offset": 4.019792,
+          "pitch": 72,
+          "velocity": 100,
+          "confidence": 1,
+          "channel": 1,
+          "source": {
+            "originTrackId": "mt3-midi-2-c1-p24",
+            "originNoteIndex": 1,
+            "midiTrack": 2,
+            "channel": 1,
+            "program": 24,
+            "instrumentHint": "Guitar (clean)",
+            "name": "Guitar (clean)",
+            "isDrum": false,
+            "originId": "mt3-midi-2-c1-p24-n1"
+          },
+          "extra": {
+            "isDrum": false
+          }
+        }
+      ],
+      "role": "pad",
+      "kind": "mel",
+      "sourceRole": "yourmt3plus",
+      "source": {
+        "backend": "yourmt3plus",
+        "midiTrack": 1,
+        "program": 2,
+        "channel": 0,
+        "instrumentHint": "Electric Piano",
+        "isDrum": false,
+        "mergedFrom": [
+          {
+            "id": "mt3-midi-2-c1-p24",
+            "name": "Guitar (clean)",
+            "instrumentHint": "Guitar (clean)",
+            "midiTrack": 2,
+            "channel": 1,
+            "program": 24,
+            "isDrum": false,
+            "noteCount": 2,
+            "metrics": {
+              "fragmentNotes": 2,
+              "hostNotes": 12,
+              "fragmentSpanSec": 1.55,
+              "hostSpanSec": 4.580208,
+              "pitchMatch": 1,
+              "containment": 1,
+              "marginSec": 0.229,
+              "fragmentStartSec": 2.469792,
+              "fragmentEndSec": 4.019792,
+              "hostStartSec": 0.1,
+              "hostEndSec": 4.680208
+            },
+            "reason": "embedded fragment under automatic policy"
+          }
+        ],
+        "originalTrackIds": [
+          "mt3-midi-1-c0-p2",
+          "mt3-midi-2-c1-p24"
+        ],
+        "programs": [
+          2,
+          24
+        ],
+        "channels": [
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    "track-organizer[automatic]: merged 1 program-fragment track(s); original tracking/provenance is in source.trackOrganization; heuristic only, not ground truth source separation.",
+    "MIDI empty track(s) skipped: 0"
+  ]
+}

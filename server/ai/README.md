@@ -1,7 +1,7 @@
 # 本地 AI 推理服务（规划与协议）
 
 这里规划可选的本地 AI 服务，用于把 **YourMT3+（识别）** 和 **Text2midi（生成）** 的 Python 推理环境与浏览器 DAW 隔离。
-**当前仓库没有绑定真实权重运行这两个模型**；本文档描述服务契约与部署边界，客户端适配器已经按该协议实现并通过模拟服务测试。
+**阶段二更新**：YourMT3+（MT3）真实本地 CPU 服务已实现于 `server/ai/mt3`（真实权重、真实推理与 HTTP 端到端已通过）；Text2midi 尚未实现，本文档保留总体契约、规划与部署边界。
 
 ## 为什么独立
 
@@ -44,5 +44,5 @@
 ## 部署边界
 
 - 模型目录：`models/`（独立、gitignore）；`node scripts/model-manager.mjs verify ...` 校验。
-- 依赖环境建议：`server/ai/mt3/.venv` 与 `server/ai/text2midi/.venv` 分开；第三方上游代码放 `server/ai/third_party/`（gitignore），不要提交进主仓库。
-- 真实服务进程尚未包含在本仓库；后续实现时遵循上面的 `/v1` 协议即可让前端适配器无改动接入。
+- 依赖环境建议：`server/ai/mt3/.venv` 与 `server/ai/text2midi/.venv` 分开；第三方上游代码放在仓库外目录（例如 `%LOCALAPPDATA%\MusicStudioPro\yourmt3_space`，由 `MSP_YOURMT3_SRC` 指定），不要提交进主仓库；许可证待确认。
+- YourMT3+ 真实服务进程已实现于 `server/ai/mt3/service.py`，请先阅读 `server/ai/mt3/README.md` 与 `API.md`；Text2midi 后续实现同样遵循上面的 `/v1` 协议即可让前端适配器无改动接入。
